@@ -5,6 +5,10 @@ node_modules/
 test/fixtures/base-path-site/.astro/
 test/fixtures/base-path-site/dist-*/
 
+# Written and cleaned up by the dev-server include-watch test
+test/fixtures/dev-site/.astro/
+test/fixtures/dev-site/src/decks/partial.mdx
+
 # Include .claude/skills in the repo (global gitignore excludes .claude/*)
 !.claude/
 !.claude/skills/

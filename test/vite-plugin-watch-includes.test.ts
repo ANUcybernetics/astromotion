@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { type ChildProcess, spawn } from "node:child_process";
+import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectIncludePaths, viteDeckWatchIncludes } from "../src/vite-plugin-watch-includes.ts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { collectIncludePaths } from "../src/vite-plugin-watch-includes.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -9,14 +13,6 @@ const fixturesDir = path.join(__dirname, "fixtures");
 const fixturesDeckPath = path.join(fixturesDir, "fixture.deck.mdx");
 const partialPath = path.join(fixturesDir, "includes", "partial.mdx");
 const mainPath = path.join(fixturesDir, "includes", "main.mdx");
-
-function fakeServer() {
-  return {
-    moduleGraph: { onFileChange: vi.fn() },
-    watcher: { add: vi.fn() },
-    ws: { send: vi.fn() },
-  };
-}
 
 describe("collectIncludePaths", () => {
   it("returns the absolute path of a single include", () => {
@@ -57,78 +53,74 @@ describe("collectIncludePaths", () => {
   });
 });
 
-describe("viteDeckWatchIncludes plugin", () => {
-  it("only applies during dev", () => {
-    expect(viteDeckWatchIncludes().apply).toBe("serve");
+async function freePort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((ok) => probe.listen(0, ok));
+  const address = probe.address();
+  await new Promise((ok) => probe.close(ok));
+  if (typeof address !== "object" || !address) throw new Error("no port");
+  return address.port;
+}
+
+describe("include watching in the dev server", () => {
+  const repoRoot = path.resolve(__dirname, "..");
+  const site = path.join(fixturesDir, "dev-site");
+  const partial = path.join(site, "src/decks/partial.mdx");
+  const astroBin = path.resolve(
+    path.dirname(createRequire(import.meta.url).resolve("astro/package.json")),
+    "bin/astro.mjs",
+  );
+  let server: ChildProcess | undefined;
+  let deckUrl = "";
+
+  async function served(): Promise<string> {
+    const res = await fetch(deckUrl).catch(() => null);
+    return res?.ok ? res.text() : "";
+  }
+
+  async function until(predicate: (html: string) => boolean): Promise<string> {
+    let html = "";
+    for (let i = 0; i < 100; i++) {
+      html = await served();
+      if (predicate(html)) return html;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return html;
+  }
+
+  beforeAll(async () => {
+    // The injected route names its entrypoint by package specifier.
+    await mkdir(path.join(site, "node_modules"), { recursive: true });
+    await symlink(repoRoot, path.join(site, "node_modules/astromotion"), "dir").catch((err) => {
+      if (err.code !== "EEXIST") throw err;
+    });
+    await writeFile(partial, "PARTIAL-BEFORE\n");
+    // As in base-path-build.test.ts, Vitest's env vars would override the
+    // fixture's own config in the child; with VITEST set, Astro also skips
+    // its dev-server middleware and serves no pages.
+    const env = { ...process.env };
+    for (const key of ["BASE_URL", "MODE", "DEV", "PROD", "SSR", "NODE_ENV", "VITEST"]) {
+      delete env[key];
+    }
+    const port = await freePort();
+    deckUrl = `http://localhost:${port}/decks/watched/`;
+    server = spawn(process.execPath, [astroBin, "dev", "--ignore-lock", "--port", String(port)], {
+      cwd: site,
+      detached: true,
+      env,
+      stdio: "ignore",
+    });
+  }, 30_000);
+
+  afterAll(async () => {
+    if (server?.pid) process.kill(-server.pid, "SIGTERM");
+    await rm(partial, { force: true });
+    await rm(path.join(site, ".astro"), { recursive: true, force: true });
   });
 
-  it("registers includes from a real .deck.mdx fixture on transform", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const id = path.join(fixturesDir, "with-mdx-include.deck.mdx");
-    plugin.transform.call({}, "ignored", id);
-    expect(server.watcher.add).toHaveBeenCalledWith([partialPath]);
-  });
-
-  it("does nothing on transform for non-.deck.mdx ids", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const id = path.join(fixturesDir, "ordinary.md");
-    plugin.transform.call({}, "ignored", id);
-    expect(server.watcher.add).not.toHaveBeenCalled();
-  });
-
-  it("strips query suffix from id when resolving", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const id = path.join(fixturesDir, "with-mdx-include.deck.mdx") + "?import";
-    plugin.transform.call({}, "ignored", id);
-    expect(server.watcher.add).toHaveBeenCalledWith([partialPath]);
-  });
-
-  it("does not throw when the deck file is missing", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const id = path.join(fixturesDir, "does-not-exist.deck.mdx");
-    expect(() => plugin.transform.call({}, "ignored", id)).not.toThrow();
-    expect(server.watcher.add).not.toHaveBeenCalled();
-  });
-
-  it("sends full-reload when a tracked include changes", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const deckId = path.join(fixturesDir, "with-mdx-include.deck.mdx");
-    plugin.transform.call({}, "ignored", deckId);
-    plugin.handleHotUpdate({ file: partialPath });
-    expect(server.ws.send).toHaveBeenCalledWith({ type: "full-reload" });
-  });
-
-  it("invalidates each parent deck module when a tracked include changes", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const deckId = path.join(fixturesDir, "with-mdx-include.deck.mdx");
-    plugin.transform.call({}, "ignored", deckId);
-    plugin.handleHotUpdate({ file: partialPath });
-    expect(server.moduleGraph.onFileChange).toHaveBeenCalledWith(deckId);
-    const sendOrder = server.ws.send.mock.invocationCallOrder[0];
-    const invalidateOrder = server.moduleGraph.onFileChange.mock.invocationCallOrder[0];
-    expect(invalidateOrder).toBeLessThan(sendOrder);
-  });
-
-  it("does not send full-reload for unrelated file changes", () => {
-    const plugin = viteDeckWatchIncludes();
-    const server = fakeServer();
-    plugin.configureServer(server);
-    const deckId = path.join(fixturesDir, "with-mdx-include.deck.mdx");
-    plugin.transform.call({}, "ignored", deckId);
-    plugin.handleHotUpdate({ file: path.join(fixturesDir, "unrelated.mdx") });
-    expect(server.ws.send).not.toHaveBeenCalled();
-    expect(server.moduleGraph.onFileChange).not.toHaveBeenCalled();
-  });
+  it("serves the edited partial after a change", async () => {
+    expect(await until((html) => html.includes("PARTIAL-BEFORE"))).toContain("PARTIAL-BEFORE");
+    await writeFile(partial, "PARTIAL-AFTER\n");
+    expect(await until((html) => html.includes("PARTIAL-AFTER"))).toContain("PARTIAL-AFTER");
+  }, 60_000);
 });
