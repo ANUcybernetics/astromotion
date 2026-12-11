@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Bin options parsed by Node
+
+`astromotion-check` and `astromotion-text` parse their options with Node's
+`util.parseArgs`, so `astromotion-check` also takes `--port 4400` as well as
+`--port=4400`, and an unknown option gets Node's error message above the usage
+line.
+
 ### The missing-pages warning counts the decks the route builds
 
 The warning after a build with published source decks but no deck pages counts

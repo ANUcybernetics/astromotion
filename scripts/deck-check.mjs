@@ -35,46 +35,44 @@
 
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 
 import { chromeArgs, findChrome } from "../src/chrome.mjs";
 import { deckSlugsIn } from "../src/deck-slug.mjs";
 import { measureSlide, TEXT_SELECTOR } from "../src/deck-check.mjs";
 
-const args = process.argv.slice(2);
-const flags = args.filter((a) => a.startsWith("--"));
-const slugArgs = args.filter((a) => !a.startsWith("--"));
-const flagValue = (name) =>
-  flags
-    .find((f) => f.startsWith(`--${name}=`))
-    ?.split("=")
-    .slice(1)
-    .join("=");
-
 const usage =
   "Usage: astromotion-check [slug...] [--prefix=/decks] [--dir=src/decks] " +
   "[--port=4321] [--tolerance=4] [--json]";
 
-const known = new Set(["--json"]);
-const unknown = flags.filter((f) => !known.has(f) && !/^--(prefix|dir|port|tolerance)=/.test(f));
-if (unknown.length > 0) {
-  console.error(
-    `✗ Unknown option${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}\n${usage}`,
-  );
+let values, positionals;
+try {
+  ({ values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      dir: { default: "src/decks", type: "string" },
+      json: { default: false, type: "boolean" },
+      port: { default: "4321", type: "string" },
+      prefix: { default: "/decks", type: "string" },
+      tolerance: { default: "4", type: "string" },
+    },
+  }));
+} catch (error) {
+  console.error(`✗ ${error.message}\n${usage}`);
   process.exit(1);
 }
 
-const prefix = (flagValue("prefix") ?? "/decks").replace(/\/+$/, "");
-const deckDir = resolve(flagValue("dir") ?? "src/decks");
-const port = flagValue("port") ?? "4321";
-const tolerance = Number(flagValue("tolerance") ?? 4);
-const json = flags.includes("--json");
+const prefix = values.prefix.replace(/\/+$/, "");
+const deckDir = resolve(values.dir);
+const { json, port } = values;
+const tolerance = Number(values.tolerance);
 
 if (!Number.isFinite(tolerance) || tolerance < 0) {
   console.error(`✗ --tolerance must be a non-negative number\n${usage}`);
   process.exit(1);
 }
 
-let slugs = slugArgs;
+let slugs = positionals;
 if (slugs.length === 0) {
   try {
     slugs = deckSlugsIn(deckDir);

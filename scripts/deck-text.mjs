@@ -16,32 +16,32 @@
 
 import { writeFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { deckToMarkdown } from "../src/deck-text.mjs";
-
-const args = process.argv.slice(2);
-const flags = args.filter((a) => a.startsWith("--"));
-const positional = args.filter((a) => !a.startsWith("--"));
 
 const usage =
   "Usage: astromotion-text <deck.deck.mdx> [output.md] " +
   "[--stdout] [--no-notes] [--no-comments] [--no-placeholders] [--no-title]";
 
-const known = new Set([
-  "--stdout",
-  "--no-notes",
-  "--no-comments",
-  "--no-placeholders",
-  "--no-title",
-]);
-const unknown = flags.filter((f) => !known.has(f));
-if (unknown.length > 0) {
-  console.error(
-    `✗ Unknown option${unknown.length > 1 ? "s" : ""}: ${unknown.join(", ")}\n${usage}`,
-  );
+let values, positionals;
+try {
+  ({ values, positionals } = parseArgs({
+    allowNegative: true,
+    allowPositionals: true,
+    options: {
+      comments: { default: true, type: "boolean" },
+      notes: { default: true, type: "boolean" },
+      placeholders: { default: true, type: "boolean" },
+      stdout: { default: false, type: "boolean" },
+      title: { default: true, type: "boolean" },
+    },
+  }));
+} catch (error) {
+  console.error(`✗ ${error.message}\n${usage}`);
   process.exit(1);
 }
 
-const deck = positional[0];
+const deck = positionals[0];
 if (!deck) {
   console.error(usage);
   process.exit(1);
@@ -53,21 +53,17 @@ if (!deck.endsWith(".deck.mdx")) {
 
 let markdown;
 try {
-  markdown = deckToMarkdown(deck, {
-    comments: !flags.includes("--no-comments"),
-    notes: !flags.includes("--no-notes"),
-    placeholders: !flags.includes("--no-placeholders"),
-    title: !flags.includes("--no-title"),
-  });
+  const { comments, notes, placeholders, title } = values;
+  markdown = deckToMarkdown(deck, { comments, notes, placeholders, title });
 } catch (error) {
   console.error(`✗ ${error.message}`);
   process.exit(1);
 }
 
-if (flags.includes("--stdout")) {
+if (values.stdout) {
   process.stdout.write(markdown);
 } else {
-  const output = resolve(positional[1] ?? `${basename(deck, ".deck.mdx")}.md`);
+  const output = resolve(positionals[1] ?? `${basename(deck, ".deck.mdx")}.md`);
   writeFileSync(output, markdown, "utf-8");
   console.log(`✓ Wrote ${output}`);
 }
