@@ -178,26 +178,16 @@ if (chromePath) console.log(`Using browser: ${chromePath}`);
 console.log("Building site...");
 run("npx", ["astro", "build"]);
 
-// `detached` puts the preview in its own process group so we can later kill
-// the whole tree: `npx` spawns astro which spawns the real server, and
-// signalling just the npx wrapper leaves the server (and its open handles)
-// alive, hanging the script. `stdio: "ignore"` keeps an undrained pipe from
-// filling during the long synchronous decktape run --- another way the script
-// can wedge.
-// Astro 7 daemonises the preview server, so the process that ends up holding
-// the port is outside the group we spawn and a group kill alone leaves it
-// running --- and a leftover daemon then makes the NEXT export (or
-// astromotion-check) fail with "never became ready" against a server from
-// whichever site ran last. `astro preview stop` is how Astro takes its own
-// daemon down; run it before starting (a stale one blocks a fresh start) and
-// again on the way out. Both are best-effort.
-const stopBackgroundServer = () =>
-  spawnSync("npx", ["astro", "preview", "stop"], { stdio: "ignore" });
-
-stopBackgroundServer();
-
+// `--ignore-lock` keeps this server in the foreground and out of Astro's lock
+// file, so it runs alongside any preview server the site already has and
+// `astro preview stop` never sees it. `detached` puts it in its own process
+// group so we can later kill the whole tree: `npx` spawns astro which spawns
+// the real server, and signalling just the npx wrapper leaves the server (and
+// its open handles) alive, hanging the script. `stdio: "ignore"` keeps an
+// undrained pipe from filling during the long synchronous decktape run ---
+// another way the script can wedge.
 console.log(`Starting preview server on port ${port}...`);
-const server = spawn("npx", ["astro", "preview", "--port", port], {
+const server = spawn("npx", ["astro", "preview", "--ignore-lock", "--port", port], {
   stdio: "ignore",
   detached: true,
   env: { ...process.env, ASTRO_DISABLE_DEV_TOOLBAR: "true" },
@@ -212,7 +202,6 @@ const killServer = () => {
   } catch {
     // already gone
   }
-  stopBackgroundServer();
 };
 process.on("exit", killServer);
 
@@ -411,9 +400,7 @@ const rawOutputs = Object.fromEntries(
 );
 
 // Capture every mode against the one preview server, then take the server
-// down: it exists for the captures and nothing after them needs it. A leaked
-// preview daemon breaks the NEXT export, so the window it is up for stays as
-// narrow as the work requires.
+// down: it exists for the captures and nothing after them needs it.
 for (const mode of modes) {
   await captures[mode](rawOutputs[mode]);
 }

@@ -64,7 +64,7 @@
   },
   "peerDependencies": {
     "@astrojs/mdx": "^7.0.0 || ^8.0.0",
-    "astro": "^7.0.0",
+    "astro": "^7.4.0",
     "puppeteer-core": ">=25"
   },
   "peerDependenciesMeta": {

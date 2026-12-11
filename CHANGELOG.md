@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### The check and PDF commands leave your servers running
+
+`astromotion-check` and `astromotion-pdf` start their own server with Astro's
+`--ignore-lock`, alongside any dev or preview server the site has running, and
+stop only that one when they finish. The `astro` peer range is `^7.4.0`, the
+first release whose `--ignore-lock` keeps the server in the foreground.
+
 ### The `shikiConfig` option is gone
 
 **Breaking:** remove `shikiConfig` from your `astromotion()` options. It applied
