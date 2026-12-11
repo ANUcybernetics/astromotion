@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-11 (v0.41.1)
+
+### No Shiki warnings for `@include`d partials in dev
+
+`astro dev` and `astromotion-check` no longer print
+`[Shiki] The language "notes" doesn't exist` (or `"comment"`) for the fences in
+a deck's `@include`d partials. The dev server watches each partial by path, so
+it is compiled only where it is spliced into its deck, and its `notes` and
+`comment` fences get the same handling as the deck's own. Editing a partial
+still reloads the deck, and the rendered deck is unchanged.
+
 ## 2026-12-11 (v0.41.0)
 
 ### The motion engine's custom properties are prefixed

@@ -72,6 +72,24 @@ describe("include watching in the dev server", () => {
   );
   let server: ChildProcess | undefined;
   let deckUrl = "";
+  let log = "";
+
+  // The partial's notes and comment fences are consumed by the deck's plugins
+  // when it is spliced in; compiled on its own, they would reach Shiki.
+  const fence = "```";
+  const partialSource = (marker: string) =>
+    [
+      marker,
+      "",
+      `${fence}notes`,
+      "PARTIAL-NOTE",
+      fence,
+      "",
+      `${fence}comment`,
+      "authoring comment",
+      fence,
+      "",
+    ].join("\n");
 
   async function served(): Promise<string> {
     const res = await fetch(deckUrl).catch(() => null);
@@ -94,7 +112,7 @@ describe("include watching in the dev server", () => {
     await symlink(repoRoot, path.join(site, "node_modules/astromotion"), "dir").catch((err) => {
       if (err.code !== "EEXIST") throw err;
     });
-    await writeFile(partial, "PARTIAL-BEFORE\n");
+    await writeFile(partial, partialSource("PARTIAL-BEFORE"));
     // As in base-path-build.test.ts, Vitest's env vars would override the
     // fixture's own config in the child; with VITEST set, Astro also skips
     // its dev-server middleware and serves no pages.
@@ -108,8 +126,11 @@ describe("include watching in the dev server", () => {
       cwd: site,
       detached: true,
       env,
-      stdio: "ignore",
+      stdio: ["ignore", "pipe", "pipe"],
     });
+    for (const stream of [server.stdout, server.stderr]) {
+      stream?.on("data", (chunk) => (log += chunk));
+    }
   }, 30_000);
 
   afterAll(async () => {
@@ -120,7 +141,14 @@ describe("include watching in the dev server", () => {
 
   it("serves the edited partial after a change", async () => {
     expect(await until((html) => html.includes("PARTIAL-BEFORE"))).toContain("PARTIAL-BEFORE");
-    await writeFile(partial, "PARTIAL-AFTER\n");
+    await writeFile(partial, partialSource("PARTIAL-AFTER"));
     expect(await until((html) => html.includes("PARTIAL-AFTER"))).toContain("PARTIAL-AFTER");
   }, 60_000);
+
+  it("renders the partial's notes in the deck and compiles no standalone partial", async () => {
+    const html = await until((html) => html.includes("PARTIAL-NOTE"));
+    expect(html).toContain('<aside class="notes"');
+    expect(html).not.toContain("authoring comment");
+    expect(log).not.toContain("[Shiki]");
+  });
 });
