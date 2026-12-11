@@ -969,7 +969,7 @@ The package exports:
 - **`deckRemarkPlugins`** --- the array of remark plugins in the correct order,
   exported for use when you manage `@astrojs/mdx` yourself
 - **`parseDeckFrontmatter(raw, slug?)`** --- parse YAML frontmatter from a deck
-  file (useful for listing pages)
+  file (useful for listing pages), typed by the exported `DeckFrontmatter`
 - **`deckToMarkdown(deckPath, options?)`** (from
   `astromotion/src/deck-text.mjs`) --- the text export above, as a function
 - **`deckTextEntries(options?)`** --- every published deck as
