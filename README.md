@@ -595,6 +595,26 @@ Consuming themes can restyle it via CSS custom properties:
 `--astromotion-clock-opacity`, `--astromotion-clock-radius`,
 `--astromotion-clock-font-family` and `--astromotion-clock-font-size`.
 
+## Countdown timer
+
+`astromotion/components/Timer.astro` is a countdown for activity slides, with
+start/pause, reset and ±1 minute buttons. It needs no `client:*` directive:
+
+```mdx
+import Timer from "astromotion/components/Timer.astro";
+
+---
+
+## Ten minutes, in pairs
+
+<Timer minutes={10} overlay />
+```
+
+`minutes` sets the length (default 10). `overlay` pins it large in the slide's
+bottom-right corner, over a background image or the image panel of a split
+slide. At zero it turns red and pulses (no pulse under
+`prefers-reduced-motion`); set `--astromotion-timer-done` to change the colour.
+
 ## Deck listing page
 
 The integration doesn't inject a listing page since it would need your site's

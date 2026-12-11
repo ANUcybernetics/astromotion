@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Countdown timer component
+
+`astromotion/components/Timer.astro` is a slide countdown with start/pause,
+reset and ±1 minute buttons, and an `overlay` mode that pins it over a
+background image. See "Countdown timer" in the README.
+
 ### `DeckFrontmatter` from the package root
 
 `import { type DeckFrontmatter } from "astromotion"` types the result of
