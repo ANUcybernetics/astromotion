@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, test } from "vitest";
 import { normalizeRoutePrefix } from "../index.ts";
-import { checkDeckHtml, checkDecks, countSourceDecks } from "../src/deck-structure.ts";
+import { checkDeckHtml, checkDecks } from "../src/deck-structure.ts";
 
 const temporaryDirectories: string[] = [];
 
@@ -67,14 +67,5 @@ describe("deck structure", () => {
     );
     await writeFile(join(dir, "ordinary/index.html"), "<main>ordinary</main>");
     await expect(checkDecks(dir)).resolves.toEqual({ checked: 1, violations: [] });
-  });
-
-  test("counts only decks expected in production", async () => {
-    const dir = await temporaryDirectory();
-    await mkdir(join(dir, "nested"), { recursive: true });
-    await writeFile(join(dir, "live.deck.mdx"), "# Live");
-    await writeFile(join(dir, "nested/draft.deck.mdx"), "---\npublished: false\n---\n# Draft");
-    await writeFile(join(dir, "notes.mdx"), "not a deck");
-    await expect(countSourceDecks(dir)).resolves.toBe(1);
   });
 });

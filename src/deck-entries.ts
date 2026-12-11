@@ -9,12 +9,9 @@
  * (llms.txt) rather than on a page.
  */
 
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { buildState } from "./build-config.ts";
-import { DECKS_DIR, deckSlugFromPath } from "./deck-slug.mjs";
+import { deckSources } from "./deck-sources.ts";
 import { deckToMarkdown } from "./deck-text.mjs";
-import { parseDeckFrontmatter } from "./meta.ts";
 
 /** Options forwarded to `deckToMarkdown`. */
 export interface DeckTextOptions {
@@ -69,24 +66,6 @@ export interface DeckTextEntriesOptions {
   text?: DeckTextOptions;
 }
 
-async function collectDeckFiles(dir: string): Promise<string[]> {
-  let entries;
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    // No decks directory is a site without decks, not a failure.
-    return [];
-  }
-
-  const files: string[] = [];
-  for (const entry of entries) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...(await collectDeckFiles(path)));
-    else if (entry.name.endsWith(".deck.mdx")) files.push(path);
-  }
-  return files;
-}
-
 /**
  * Read every published, listed deck under `src/decks` as a text entry.
  *
@@ -106,15 +85,9 @@ export async function deckTextEntries(
     ...options.text,
   };
 
-  const files = await collectDeckFiles(join(root, DECKS_DIR));
   const entries: DeckTextEntry[] = [];
 
-  for (const file of files) {
-    const slug = deckSlugFromPath(file);
-    if (!slug) continue;
-
-    const source = await readFile(file, "utf-8");
-    const { data } = parseDeckFrontmatter(source, slug);
+  for (const { file, slug, data } of await deckSources(root)) {
     if (data.published === false) continue;
     const unlisted = data.unlisted === true;
     if (unlisted && !options.includeUnlisted) continue;

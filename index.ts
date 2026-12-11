@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { collectDeckAssets } from "./src/asset-collector.ts";
 import { buildState } from "./src/build-config.ts";
 import { deckAssetPath } from "./src/deck-assets.ts";
-import { checkDecks, countSourceDecks } from "./src/deck-structure.ts";
+import { deckSources } from "./src/deck-sources.ts";
+import { checkDecks } from "./src/deck-structure.ts";
 import { speakerViewScript } from "./src/speaker-view.ts";
 import { viteDeckWatchIncludes } from "./src/vite-plugin-watch-includes.ts";
 
@@ -199,7 +200,9 @@ export function astromotion(options: AstromotionOptions = {}): AstroIntegration 
           if (checked > 0) {
             logger.info(`Checked ${checked} deck(s) — no structural violations.`);
           } else {
-            const sourceDecks = await countSourceDecks(decksDir);
+            const sourceDecks = (await deckSources(projectRoot)).filter(
+              (deck) => deck.data.published !== false,
+            ).length;
             if (sourceDecks > 0) {
               logger.warn(
                 `Found ${sourceDecks} published source deck(s) but no built deck pages (.reveal slides) in dist — deck structure checks did not run. Check the route configuration.`,

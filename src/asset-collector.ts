@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { globSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
 /**
@@ -19,18 +19,14 @@ const ASSET_EXTENSIONS = new Set(
 );
 
 export function collectDeckAssets(decksDir: string): string[] {
-  const assets: string[] = [];
-  function walk(dir: string) {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-      const full = resolve(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (ASSET_EXTENSIONS.has(extname(entry.name).slice(1).toLowerCase())) {
-        assets.push(full);
-      }
-    }
-  }
-  walk(decksDir);
-  return assets;
+  return globSync("**/*", {
+    cwd: decksDir,
+    exclude: (entry) => entry.name === "node_modules",
+    withFileTypes: true,
+  })
+    .filter(
+      (entry) =>
+        !entry.isDirectory() && ASSET_EXTENSIONS.has(extname(entry.name).slice(1).toLowerCase()),
+    )
+    .map((entry) => resolve(entry.parentPath, entry.name));
 }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### The missing-pages warning counts the decks the route builds
+
+The warning after a build with published source decks but no deck pages counts
+only `.deck.mdx` files, as the deck route does, and reads `published` with the
+same frontmatter parser, where it counted any `.deck.*` file.
+
 ### One copy of the directive parsers
 
 The directive parsers, the slug rule and the `@include` walk each exist once, as
