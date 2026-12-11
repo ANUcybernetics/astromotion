@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2026-12-11 (v0.40.0)
 
 ### Countdown timer component
 
