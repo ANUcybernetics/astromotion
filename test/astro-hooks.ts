@@ -1,20 +1,17 @@
-import type { AstroConfig, AstroIntegration, HookParameters } from "astro";
+import type { AstroConfig, AstroIntegration, AstroIntegrationLogger, HookParameters } from "astro";
 
 type SetupArgs = HookParameters<"astro:config:setup">;
 type DoneArgs = HookParameters<"astro:config:done">;
-type Logger = SetupArgs["logger"];
 
-const silentLogger = (label: string): Logger => ({
-  options: { destination: { write: () => {} }, level: "silent" },
-  label,
-  fork: silentLogger,
-  info: () => {},
-  warn: () => {},
-  error: () => {},
-  debug: () => {},
-  flush: () => {},
-  close: () => {},
-});
+// Hooks receive an instance of Astro's logger class, which the package exports
+// only as a type, so the tests load the class from Astro's own module.
+const {
+  AstroIntegrationLogger: Logger,
+}: { AstroIntegrationLogger: typeof AstroIntegrationLogger } = await import(
+  new URL("./core/logger/core.js", import.meta.resolve("astro")).href
+);
+const silentLogger = (label: string) =>
+  new Logger({ destination: { write: () => true }, level: "silent" }, label);
 
 /**
  * The slice of `AstroConfig` the integration's hooks read. A real config has

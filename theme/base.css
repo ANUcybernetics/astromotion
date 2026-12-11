@@ -132,13 +132,13 @@
   @keyframes qr-morph {
     0%,
     100% {
-      rx: 5;
-      ry: 5;
+      rx: 5px;
+      ry: 5px;
     }
 
     50% {
-      rx: 1;
-      ry: 1;
+      rx: 1px;
+      ry: 1px;
     }
   }
 
