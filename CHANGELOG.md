@@ -16,6 +16,15 @@ untouched. Code that sets or reads the engine's properties directly (a
 must use the prefixed names; the `x`, `y`, `scaleX`, `scaleY` and `rotation`
 channels of the timeline API are unchanged, as is the engine's output.
 
+### `astromotion-pdf` on a very small deck
+
+A deck of a few KB has nothing for Ghostscript to compress, and its output
+carries about 1.7 KB of Ghostscript's own. When the output is larger than the
+raw capture by no more than 4 KB, `astromotion-pdf` keeps the raw capture as the
+PDF, prints a line saying so and exits 0. Larger growth still means Ghostscript
+rasterised the pages: the export fails and the raw capture stays at
+`<output>.raw.pdf`.
+
 ## 2026-12-11 (v0.40.0)
 
 ### Countdown timer component

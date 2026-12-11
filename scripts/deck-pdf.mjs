@@ -301,6 +301,10 @@ function captureHandout(rawOutput) {
   });
 }
 
+// Ghostscript's output carries about 1.7 KB of its own (measured: +1.7 KB on
+// 1 KB captures of an empty and a background-only slide); 4 KB leaves margin.
+const GHOSTSCRIPT_FIXED_OVERHEAD = 4096;
+
 const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
 const captures = { slides: captureSlides, notes: captureNotes, handout: captureHandout };
@@ -325,12 +329,22 @@ if (ghostscriptVersion) {
     const rawOutput = rawOutputs[mode];
     console.log(`Compressing ${mode} with Ghostscript...`);
     run("gs", ghostscriptArgs(rawOutput, output));
-    // Compression only ever shrinks a Chrome capture. A bigger file means
-    // Ghostscript rasterised the page content instead of carrying it over,
-    // which has come with lost overlays each time it has happened, so discard
-    // it and keep the raw capture to inspect.
+    // Compression shrinks a Chrome capture of any real size. A bigger file
+    // means Ghostscript rasterised the page content instead of carrying it
+    // over, which has come with lost overlays each time it has happened, so
+    // discard it and keep the raw capture to inspect. A deck of a few KB has
+    // nothing to compress and grows by Ghostscript's fixed overhead, so growth
+    // within that is not a failure: the raw capture is the output.
     const before = statSync(rawOutput).size;
     const after = statSync(output).size;
+    if (after > before && after - before <= GHOSTSCRIPT_FIXED_OVERHEAD) {
+      unlinkSync(output);
+      renameSync(rawOutput, output);
+      console.log(
+        `Ghostscript would grow the ${mode} PDF from ${String(before)} to ${String(after)} bytes; kept the raw capture.`,
+      );
+      continue;
+    }
     if (after > before) {
       unlinkSync(output);
       console.error(

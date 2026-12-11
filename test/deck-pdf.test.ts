@@ -1,10 +1,12 @@
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { execFile, spawnSync } from "node:child_process";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { ghostscriptSupported } from "../src/pdf-compress.mjs";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,5 +69,49 @@ describe("astromotion-pdf --slides", () => {
 
   it("prints every page at the 1280x720 canvas size", () => {
     for (const box of pdfPages(pdf)) expect(box).toBe("0 0 960 540");
+  });
+});
+
+const gsVersion = spawnSync("gs", ["--version"], { encoding: "utf8" });
+const haveGhostscript = gsVersion.status === 0 && ghostscriptSupported(gsVersion.stdout);
+
+// The fixture's `tiny` deck is one background slide, a capture of about 1 KB
+// that Ghostscript can only grow, by its fixed overhead.
+describe.skipIf(!haveGhostscript)("astromotion-pdf on a deck too small to compress", () => {
+  let out = "";
+  let stdout = "";
+
+  beforeAll(async () => {
+    await mkdir(path.join(site, "node_modules"), { recursive: true });
+    await symlink(repoRoot, path.join(site, "node_modules/astromotion"), "dir").catch((err) => {
+      if (err.code !== "EEXIST") throw err;
+    });
+    out = await mkdtemp(path.join(tmpdir(), "astromotion-pdf-"));
+    const env = { ...process.env };
+    for (const key of ["BASE_URL", "MODE", "DEV", "PROD", "SSR", "NODE_ENV", "VITEST"]) {
+      delete env[key];
+    }
+    env.ASTROMOTION_CHROME_ARGS = [env.ASTROMOTION_CHROME_ARGS, "--no-sandbox"]
+      .filter(Boolean)
+      .join(",");
+    ({ stdout } = await execFileAsync(process.execPath, [bin, "tiny", path.join(out, "deck.pdf")], {
+      cwd: site,
+      env,
+    }));
+  }, 180_000);
+
+  afterAll(async () => {
+    await rm(out, { recursive: true, force: true });
+    for (const dir of ["dist", ".astro"]) {
+      await rm(path.join(site, dir), { recursive: true, force: true });
+    }
+  });
+
+  it("exits cleanly and keeps the raw capture as the output", async () => {
+    expect(stdout).toContain("kept the raw capture");
+    expect(await readdir(out)).toEqual(["deck.pdf"]);
+    const pdf = (await readFile(path.join(out, "deck.pdf"))).toString("latin1");
+    expect(pdf).not.toContain("Ghostscript");
+    expect(pdfPages(pdf)).toHaveLength(1);
   });
 });
