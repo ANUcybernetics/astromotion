@@ -47,12 +47,13 @@ the build read every directive the same way. A deep import of
 `astromotion/src/parse-helpers.ts` or `astromotion/src/deck-slug.ts` becomes
 `.mjs`. `astromotion-check` lists decks in numeric order (week-10 after week-9).
 
-### The check and PDF commands leave your servers running
+### The check and PDF commands run their own server
 
-`astromotion-check` and `astromotion-pdf` start their own server with Astro's
-`--ignore-lock`, alongside any dev or preview server the site has running, and
-stop only that one when they finish. The `astro` peer range is `^7.4.0`, the
-first release whose `--ignore-lock` keeps the server in the foreground.
+`astromotion-check` and `astromotion-pdf` run their Astro server inside the
+command, on a free port the OS picks, so a dev or preview server the site
+already has keeps running and is never the one checked or captured. `--port`
+still chooses the port, and one already in use is an error. The `astro` peer
+range is `^7.4.0`.
 
 ### The `shikiConfig` option is gone
 

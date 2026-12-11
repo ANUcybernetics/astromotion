@@ -704,7 +704,9 @@ Options:
 
 - `--prefix=/decks` --- route prefix the site serves decks under (pass this if
   you've remounted the deck route, e.g. `--prefix=/lectures`)
-- `--port=4321` --- preview server port
+- `--port=4400` --- port for the command's own preview server. By default it
+  takes a free port from the OS, so the server runs alongside any the site
+  already has; a `--port` that is in use is an error.
 - `--no-compress` --- keep the raw decktape PDF. The raw capture embeds every
   slide background at its source resolution, so decks with full-bleed images
   land at 100 MB+; compression cuts that to a few MB with no visible loss at
@@ -748,12 +750,11 @@ Environment variables:
 - `DECKTAPE_MAX_SLIDES` --- safety cap on exported slides (default 500)
 - `DECKTAPE_VERSION` --- decktape version npx runs (default 3.16.1)
 
-The script waits up to 30 seconds for the preview server to respond and uses
-generous pauses between slides (5 seconds load, 2.5 seconds per slide) to handle
-heavy decks. decktape's `reveal` plugin can't drive astromotion decks (reveal.js
-6 is initialised as an ES module and never lands on `window`), so the script
-uses the `generic` plugin, stepping through slides by key press --- if you
-invoke decktape by hand, do the same:
+The script uses generous pauses between slides (5 seconds load, 2.5 seconds per
+slide) to handle heavy decks. decktape's `reveal` plugin can't drive astromotion
+decks (reveal.js 6 is initialised as an ES module and never lands on `window`),
+so the script uses the `generic` plugin, stepping through slides by key
+press --- if you invoke decktape by hand, do the same:
 
 ```sh
 npx decktape generic --key=ArrowRight --size=1280x720 http://localhost:4321/decks/my-talk/ output.pdf
@@ -966,7 +967,9 @@ Options:
 
 - `--prefix=/decks` --- route prefix the site serves decks under
 - `--dir=src/decks` --- where the `*.deck.mdx` files live
-- `--port=4321` --- dev server port
+- `--port=4400` --- port for the command's own dev server. By default it takes a
+  free port from the OS, so the server runs alongside any the site already has;
+  a `--port` that is in use is an error.
 - `--tolerance=4` --- canvas px of slack before a slide is reported
 - `--json` --- machine-readable output
 

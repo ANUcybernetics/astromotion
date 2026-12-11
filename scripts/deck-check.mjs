@@ -7,14 +7,16 @@
 // invisible even then. This walks each deck a slide at a time in headless
 // Chrome and reports what overflows or is clipped.
 //
-// It runs against `astro dev`, not a production build, deliberately: decks
-// with `published: false` are absent from a production build, and those are
-// exactly the decks still being written --- the ones worth checking.
+// It runs against its own `astro dev`, not a production build, deliberately:
+// decks with `published: false` are absent from a production build, and those
+// are exactly the decks still being written --- the ones worth checking. The
+// server is started in-process on a free port (see src/astro-server.mjs), so a
+// dev server the site already has keeps running and is never the one checked.
 //
 // Usage: astromotion-check [slug...] [options]
 //   --prefix=/decks   route prefix the site serves decks under
 //   --dir=src/decks   where the *.deck.mdx files live (searched at any depth)
-//   --port=4321       dev server port
+//   --port=4400       dev server port (default: a free one the OS picks)
 //   --tolerance=4     canvas px of slack before a slide is reported
 //   --json            machine-readable output
 //
@@ -33,17 +35,17 @@
 // needs a browser and a dev server, so it is a deliberate command rather than
 // part of `astro build`.
 
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
+import { startAstroServer } from "../src/astro-server.mjs";
 import { chromeArgs, findChrome } from "../src/chrome.mjs";
 import { deckSlugsIn } from "../src/deck-slug.mjs";
 import { measureSlide, TEXT_SELECTOR } from "../src/deck-check.mjs";
 
 const usage =
   "Usage: astromotion-check [slug...] [--prefix=/decks] [--dir=src/decks] " +
-  "[--port=4321] [--tolerance=4] [--json]";
+  "[--port=4400] [--tolerance=4] [--json]";
 
 let values, positionals;
 try {
@@ -52,7 +54,7 @@ try {
     options: {
       dir: { default: "src/decks", type: "string" },
       json: { default: false, type: "boolean" },
-      port: { default: "4321", type: "string" },
+      port: { type: "string" },
       prefix: { default: "/decks", type: "string" },
       tolerance: { default: "4", type: "string" },
     },
@@ -64,11 +66,16 @@ try {
 
 const prefix = values.prefix.replace(/\/+$/, "");
 const deckDir = resolve(values.dir);
-const { json, port } = values;
+const { json } = values;
 const tolerance = Number(values.tolerance);
+const port = values.port === undefined ? undefined : Number(values.port);
 
 if (!Number.isFinite(tolerance) || tolerance < 0) {
   console.error(`✗ --tolerance must be a non-negative number\n${usage}`);
+  process.exit(1);
+}
+if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) {
+  console.error(`✗ --port must be a port number\n${usage}`);
   process.exit(1);
 }
 
@@ -108,46 +115,16 @@ if (!chromePath) {
   process.exit(1);
 }
 
-async function waitForServer(target) {
-  for (let i = 0; i < 60; i++) {
-    try {
-      const res = await fetch(target);
-      if (res.ok) return;
-    } catch {
-      // server not up yet
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  console.error(`✗ Dev server never became ready at ${target}`);
+let server;
+try {
+  server = await startAstroServer("dev", { root: process.cwd(), port });
+} catch (error) {
+  console.error(`✗ The dev server failed to start: ${error.message}`);
   process.exit(1);
 }
-
-// `--ignore-lock` keeps this server in the foreground and out of Astro's lock
-// file, so it runs alongside any dev server the site already has and `astro
-// dev stop` never sees it. `detached` puts it in its own process group so the
-// whole tree can be signalled: npx spawns astro which spawns the real server,
-// and killing just the npx wrapper leaves the server alive and the script
-// hanging.
-const server = spawn("npx", ["astro", "dev", "--ignore-lock", "--port", port], {
-  detached: true,
-  env: { ...process.env, ASTRO_DISABLE_DEV_TOOLBAR: "true" },
-  stdio: "ignore",
-});
-let stopped = false;
-const killServer = () => {
-  if (stopped) return;
-  stopped = true;
-  try {
-    if (server.pid) process.kill(-server.pid, "SIGTERM");
-  } catch {
-    // already gone
-  }
-};
-process.on("exit", killServer);
 process.on("SIGINT", () => process.exit(130));
 
-const base = `http://localhost:${port}`;
-await waitForServer(`${base}${prefix}/${slugs[0]}/`);
+const base = `http://localhost:${server.port}`;
 
 let browser;
 try {
@@ -240,7 +217,7 @@ for (const slug of slugs) {
 }
 
 await browser.close();
-killServer();
+await server.stop();
 
 const failures = results.filter((r) => r.error || r.rule);
 

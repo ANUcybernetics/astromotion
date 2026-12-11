@@ -23,7 +23,7 @@
 //
 // Usage: astromotion-pdf <slug> [output.pdf] [options]
 //   --prefix=/decks   route prefix the site serves decks under
-//   --port=4321       preview server port
+//   --port=4400       preview server port (default: a free one the OS picks)
 //   --no-compress     skip Ghostscript and keep the raw decktape PDF
 //   --slides          the projection deck (the default when no mode is named;
 //                     name it explicitly to ask for it alongside another mode)
@@ -61,6 +61,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { renameSync, statSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { startAstroServer } from "../src/astro-server.mjs";
 import { findChrome, chromeArgs as resolveChromeArgs } from "../src/chrome.mjs";
 import { ghostscriptArgs, ghostscriptSupported, MIN_GHOSTSCRIPT } from "../src/pdf-compress.mjs";
 import { resolveModes } from "../src/pdf-modes.mjs";
@@ -78,7 +79,7 @@ const flagValue = (name) =>
 const slug = positional[0];
 if (!slug) {
   console.error(
-    "Usage: astromotion-pdf <slug> [output.pdf] [--prefix=/decks] [--port=4321]" +
+    "Usage: astromotion-pdf <slug> [output.pdf] [--prefix=/decks] [--port=4400]" +
       " [--no-compress] [--slides[=path]] [--notes[=path]] [--handout[=path]]",
   );
   process.exit(1);
@@ -102,11 +103,12 @@ if (modeError) {
 }
 const compress = !flags.includes("--no-compress");
 const prefix = (flagValue("prefix") ?? "/decks").replace(/\/+$/, "");
-const port = flagValue("port") ?? "4321";
-const url = `http://localhost:${port}${prefix}/${slug}/`;
-// Both capture modes ask the deck for its still-frame behaviour: no repeating
-// timers, so a live widget can't keep the DOM changing (see DeckHead.astro).
-const exportUrl = `${url}?astromotion-export`;
+const portFlag = flagValue("port");
+const port = portFlag === undefined ? undefined : Number(portFlag);
+if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) {
+  console.error("✗ --port must be a port number");
+  process.exit(1);
+}
 
 // Chrome discovery lives in src/chrome.mjs, shared with astromotion-check.
 // decktape drives a real browser via puppeteer; when we find a complete
@@ -126,30 +128,20 @@ function run(command, cmdArgs, env = process.env) {
 // decktape occasionally dies mid-capture with "Attempted to use detached
 // Frame" --- a timing bug in its progress-bar code, not a problem with the
 // deck. It's intermittent, so just retry the whole capture a few times.
-function runWithRetry(command, cmdArgs, attempts, env = process.env) {
+// Asynchronous, unlike `run`: the preview server it captures runs in this
+// process and has to keep serving while decktape works.
+async function runWithRetry(command, cmdArgs, attempts, env = process.env) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const result = spawnSync(command, cmdArgs, { stdio: "inherit", env });
-    if (result.status === 0) return;
+    const status = await new Promise((ok) =>
+      spawn(command, cmdArgs, { stdio: "inherit", env }).on("close", ok),
+    );
+    if (status === 0) return;
     console.warn(
-      `⚠ decktape attempt ${attempt}/${attempts} failed (exit ${result.status})` +
+      `⚠ decktape attempt ${attempt}/${attempts} failed (exit ${status})` +
         (attempt < attempts ? " --- retrying" : ""),
     );
   }
   console.error(`\n✗ decktape failed after ${attempts} attempts`);
-  process.exit(1);
-}
-
-async function waitForServer(target) {
-  for (let i = 0; i < 30; i++) {
-    try {
-      const res = await fetch(target);
-      if (res.ok) return;
-    } catch {
-      // server not up yet
-    }
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  console.error(`✗ Preview server never became ready at ${target}`);
   process.exit(1);
 }
 
@@ -178,34 +170,25 @@ if (chromePath) console.log(`Using browser: ${chromePath}`);
 console.log("Building site...");
 run("npx", ["astro", "build"]);
 
-// `--ignore-lock` keeps this server in the foreground and out of Astro's lock
-// file, so it runs alongside any preview server the site already has and
-// `astro preview stop` never sees it. `detached` puts it in its own process
-// group so we can later kill the whole tree: `npx` spawns astro which spawns
-// the real server, and signalling just the npx wrapper leaves the server (and
-// its open handles) alive, hanging the script. `stdio: "ignore"` keeps an
-// undrained pipe from filling during the long synchronous decktape run ---
-// another way the script can wedge.
-console.log(`Starting preview server on port ${port}...`);
-const server = spawn("npx", ["astro", "preview", "--ignore-lock", "--port", port], {
-  stdio: "ignore",
-  detached: true,
-  env: { ...process.env, ASTRO_DISABLE_DEV_TOOLBAR: "true" },
-});
-
-let stopped = false;
-const killServer = () => {
-  if (stopped) return;
-  stopped = true;
-  try {
-    if (server.pid) process.kill(-server.pid, "SIGTERM");
-  } catch {
-    // already gone
-  }
-};
-process.on("exit", killServer);
-
-await waitForServer(url);
+// The preview server runs in-process on a free port (see
+// src/astro-server.mjs), so a server the site already has keeps running and is
+// never the one captured.
+let server;
+try {
+  server = await startAstroServer("preview", { root: process.cwd(), port });
+} catch (error) {
+  console.error(`✗ The preview server failed to start: ${error.message}`);
+  process.exit(1);
+}
+const url = `http://localhost:${server.port}${prefix}/${slug}/`;
+const response = await fetch(url).catch((error) => ({ ok: false, status: error.message }));
+if (!response.ok) {
+  console.error(`✗ No deck at ${url} (${response.status}); check the slug and --prefix.`);
+  process.exit(1);
+}
+// Both capture modes ask the deck for its still-frame behaviour: no repeating
+// timers, so a live widget can't keep the DOM changing (see DeckHead.astro).
+const exportUrl = `${url}?astromotion-export`;
 
 const chromeArgs = resolveChromeArgs();
 const maxSlides = process.env.DECKTAPE_MAX_SLIDES ?? "500";
@@ -366,7 +349,7 @@ function captureHandout(rawOutput) {
 // slides export correctly.
 function captureSlides(rawOutput) {
   console.log("Capturing slides with decktape...");
-  runWithRetry(
+  return runWithRetry(
     "npx",
     [
       "--yes",
@@ -405,7 +388,7 @@ for (const mode of modes) {
   await captures[mode](rawOutputs[mode]);
 }
 
-killServer();
+await server.stop();
 
 if (ghostscriptVersion) {
   for (const mode of modes) {
