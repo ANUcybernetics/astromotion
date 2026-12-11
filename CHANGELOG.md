@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### The theme path resolves against the project root
+
+The `theme` option resolves against the project root, as `head` does, so a build
+run from another directory (`astro build --root site`) finds the theme.
+
 ### Consumers type-check the plugins without installing mdast types
 
 `@types/mdast` is a dependency, so a consumer's `pnpm typecheck` resolves the

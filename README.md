@@ -408,7 +408,7 @@ export default defineConfig({
 
 ```ts
 astromotion({
-  theme: "./src/my-theme.css", // custom theme CSS path (default: built-in black theme)
+  theme: "./src/my-theme.css", // custom theme CSS, relative to the project root (default: built-in black theme)
   injectRoutes: true, // inject /decks/[...slug] route (default: true)
   routePrefix: "/decks", // mount the injected route elsewhere, e.g. /lectures
   checkStructure: true, // verify generated deck markup after builds (default: true)

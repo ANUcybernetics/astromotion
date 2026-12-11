@@ -10,9 +10,8 @@ import { checkDecks, countSourceDecks } from "./src/deck-structure.ts";
 import { speakerViewScript } from "./src/speaker-view.ts";
 import { viteDeckWatchIncludes } from "./src/vite-plugin-watch-includes.ts";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
 export interface AstromotionOptions {
+  /** Path to the deck theme CSS, resolved against the project root (default: the built-in black theme). */
   theme?: string;
   injectRoutes?: boolean;
   /** Route prefix for injected deck pages (default: "/decks"). */
@@ -75,9 +74,6 @@ export function astromotion(options: AstromotionOptions = {}): AstroIntegration 
   const { injectRoutes = true } = options;
   const routePrefix = normalizeRoutePrefix(options.routePrefix ?? "/decks");
   const shouldCheckStructure = options.checkStructure !== false;
-  const themePath = options.theme
-    ? resolve(options.theme)
-    : resolve(__dirname, "theme/default.css");
   let fontVariables = options.fontVariables ?? [];
   // Read at config:done; DeckHead only touches Astro.csp when the site enables
   // it, since Astro warns on every page that reads it otherwise.
@@ -93,6 +89,9 @@ export function astromotion(options: AstromotionOptions = {}): AstroIntegration 
         buildState.base = config.base;
         buildState.root = projectRoot;
         buildState.routePrefix = routePrefix;
+        const themePath = options.theme
+          ? resolve(projectRoot, options.theme)
+          : resolve(import.meta.dirname, "theme/default.css");
         const headPath = options.head ? resolve(projectRoot, options.head) : null;
 
         const hasMdx = config.integrations.some((i) => i.name === "@astrojs/mdx");
