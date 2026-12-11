@@ -15,10 +15,10 @@ it in step when you change a plugin or an option.
 
 ## Architecture
 
-The integration (`index.ts`) registers `@astrojs/mdx`, aliases theme CSS via a
-virtual module, and injects a catch-all deck route. The remark plugins in
-`plugins/` are also exported as `deckRemarkPlugins`, for consumers who manage
-`@astrojs/mdx` themselves.
+The integration (`index.ts`) registers `@astrojs/mdx` when no other integration
+has, aliases theme CSS via a virtual module, and injects a catch-all deck route.
+The remark plugins in `plugins/` are also exported as `deckRemarkPlugins`, for
+consumers who manage `@astrojs/mdx` themselves.
 
 ### .deck.mdx format
 
@@ -97,11 +97,3 @@ rather than mask content bugs.
 `--r-*` variables onto `.reveal` and `.reveal .slides section`. Consuming themes
 only need to set `--r-*` in `:root`; anything they need to override outright
 goes in an unlayered rule, which automatically wins.
-
-## Fonts
-
-`fontVariables: string[]` bridges Astro's top-level `fonts` config into deck
-`<head>`s without editing astromotion components: each entry is a `cssVariable`
-name, exposed as `virtual:astromotion/fonts` and rendered by `DeckHead.astro` as
-`<Font cssVariable={v} preload />`. The fonts must still be declared in
-`astro.config`'s `fonts` array.
