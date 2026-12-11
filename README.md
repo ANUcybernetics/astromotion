@@ -28,18 +28,20 @@ npm install github:ANUcybernetics/astromotion
 In your `astro.config.ts`:
 
 ```js
+import { unified } from "@astrojs/markdown-remark";
 import { defineConfig } from "astro/config";
 import { astromotion, deckRemarkPlugins } from "astromotion";
 
 export default defineConfig({
-  markdown: { remarkPlugins: deckRemarkPlugins },
+  markdown: { processor: unified({ remarkPlugins: deckRemarkPlugins }) },
   integrations: [astromotion()],
 });
 ```
 
 The integration registers `@astrojs/mdx` when no other integration has already
-done so. Add `deckRemarkPlugins` to Astro's shared markdown configuration (or
-the theme option that owns that configuration); Astro exposes one processor, so
+done so. Pass `deckRemarkPlugins` to the `unified()` processor of Astro's shared
+markdown configuration (install `@astrojs/markdown-remark` to import it), or to
+the theme option that owns that configuration; Astro exposes one processor, so
 astromotion cannot safely retrofit plugins into an MDX integration another
 integration has already registered. It also injects the `/decks/[...slug]`
 catch-all route and resolves your theme CSS. Slides are server-rendered HTML by

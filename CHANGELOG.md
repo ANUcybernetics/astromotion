@@ -2,6 +2,14 @@
 
 ## 2026-12-11 (v0.41.1)
 
+### Register the deck plugins with `unified()`
+
+The README registers `deckRemarkPlugins` as
+`markdown: { processor: unified({ remarkPlugins: deckRemarkPlugins }) }`, with
+`unified` imported from `@astrojs/markdown-remark`. Astro 7 reports
+`markdown.remarkPlugins` as deprecated, and `processor` is what it accepts
+without a warning. The plugins and their order are unchanged.
+
 ### No Shiki warnings for `@include`d partials in dev
 
 `astro dev` and `astromotion-check` no longer print

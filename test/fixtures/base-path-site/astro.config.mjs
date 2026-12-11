@@ -1,3 +1,4 @@
+import { unified } from "@astrojs/markdown-remark";
 import mdx from "@astrojs/mdx";
 import { defineConfig, passthroughImageService } from "astro/config";
 import { astromotion } from "../../../index.ts";
@@ -16,9 +17,9 @@ export default defineConfig({
   image: { service: passthroughImageService() },
   // Opt-in, so the other builds prove the deck head works without a CSP.
   security: { csp: Boolean(process.env.FIXTURE_CSP) },
-  // Registered on the shared markdown chain (which plain mdx() inherits), the
-  // way the real consumers do it.
-  markdown: { remarkPlugins: deckRemarkPlugins },
+  // Registered on the shared markdown processor (which plain mdx() inherits),
+  // the way the real consumers do it.
+  markdown: { processor: unified({ remarkPlugins: deckRemarkPlugins }) },
   integrations: [
     mdx(),
     astromotion({
