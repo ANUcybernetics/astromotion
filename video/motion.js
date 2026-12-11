@@ -5,8 +5,8 @@
 // element and property, spanning the whole composition, which a renderer seeks
 // by setting `currentTime`. Every frame is a pure function of time.
 //
-// Transforms are split into registered custom properties (--x, --y, --sx, --sy,
-// --r, plus the boil offsets --bx, --by, --br) that feed the individual
+// Transforms are split into registered custom properties (--astromotion-x, -y,
+// -sx, -sy, -r, plus the boil offsets -bx, -by, -br) that feed the individual
 // `translate`, `scale` and `rotate` properties, so x and y can be animated on
 // independent schedules without a transform matrix to rebuild. Tweens on the
 // same property are resolved in time order at compile time, the way a GSAP
@@ -65,13 +65,15 @@ function resolveEase(e = "out-quad") {
 export const ease = (e) => resolveEase(e).fn;
 
 // --------------------------------------------------------------- properties
-// channel → [custom property, unit, resting value]
+// channel → [custom property, unit, resting value]. Registration is
+// document-global, so every name carries the package prefix to stay clear of a
+// page's own --x.
 const CHANNELS = {
-  x: ["--x", "px", 0],
-  y: ["--y", "px", 0],
-  scaleX: ["--sx", "", 1],
-  scaleY: ["--sy", "", 1],
-  rotation: ["--r", "deg", 0],
+  x: ["--astromotion-x", "px", 0],
+  y: ["--astromotion-y", "px", 0],
+  scaleX: ["--astromotion-sx", "", 1],
+  scaleY: ["--astromotion-sy", "", 1],
+  rotation: ["--astromotion-r", "deg", 0],
 };
 const LENGTHS = new Set([
   "left",
@@ -97,20 +99,20 @@ let installed = false;
 function install() {
   if (installed || typeof document === "undefined") return;
   installed = true;
-  reg("--x", "<length>", "0px");
-  reg("--y", "<length>", "0px");
-  reg("--sx", "<number>", "1");
-  reg("--sy", "<number>", "1");
-  reg("--r", "<angle>", "0deg");
-  reg("--bx", "<length>", "0px");
-  reg("--by", "<length>", "0px");
-  reg("--br", "<angle>", "0deg");
+  reg("--astromotion-x", "<length>", "0px");
+  reg("--astromotion-y", "<length>", "0px");
+  reg("--astromotion-sx", "<number>", "1");
+  reg("--astromotion-sy", "<number>", "1");
+  reg("--astromotion-r", "<angle>", "0deg");
+  reg("--astromotion-bx", "<length>", "0px");
+  reg("--astromotion-by", "<length>", "0px");
+  reg("--astromotion-br", "<angle>", "0deg");
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(`
     [data-motion] {
-      translate: calc(var(--x) + var(--bx)) calc(var(--y) + var(--by));
-      scale: var(--sx) var(--sy);
-      rotate: calc(var(--r) + var(--br));
+      translate: calc(var(--astromotion-x) + var(--astromotion-bx)) calc(var(--astromotion-y) + var(--astromotion-by));
+      scale: var(--astromotion-sx) var(--astromotion-sy);
+      rotate: calc(var(--astromotion-r) + var(--astromotion-br));
     }
     svg [data-motion] { transform-box: fill-box; }
   `);
@@ -434,9 +436,9 @@ function compileBoil(b, D) {
     frames = Array.from({ length: n }, (_, v) => {
       const s = b.seed * 13 + v * 3;
       return {
-        "--bx": `${((hash(s) - 0.5) * 2 * amp).toFixed(2)}px`,
-        "--by": `${((hash(s + 1) - 0.5) * 2 * amp).toFixed(2)}px`,
-        "--br": `${((hash(s + 2) - 0.5) * amp * 0.8).toFixed(2)}deg`,
+        "--astromotion-bx": `${((hash(s) - 0.5) * 2 * amp).toFixed(2)}px`,
+        "--astromotion-by": `${((hash(s + 1) - 0.5) * 2 * amp).toFixed(2)}px`,
+        "--astromotion-br": `${((hash(s + 2) - 0.5) * amp * 0.8).toFixed(2)}deg`,
       };
     });
   }

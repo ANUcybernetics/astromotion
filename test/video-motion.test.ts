@@ -374,4 +374,50 @@ describe("video motion engine", () => {
     );
     expect(out).toEqual([5, 3, 1, 0]);
   });
+  it("leaves a page's own --x and its inheritance alone", async () => {
+    const out = pageStrings(
+      await run(`
+      const parent = M.el("div", { style: { position: "absolute", width: "400px", height: "20px", left: "var(--x)" } }, stage);
+      parent.style.setProperty("--x", "50%");
+      const child = M.el("div", { style: { position: "absolute", left: "var(--x)", width: "10px", height: "10px" } }, parent);
+      const a = M.layer(stage, 0, 0);
+      const tl = M.timeline();
+      tl.to(a, { x: 120 }, 0, { dur: 1, ease: "linear" });
+      const c = tl.finish(2);
+      c.seek(1);
+      return [
+        getComputedStyle(parent).getPropertyValue("--x"),
+        getComputedStyle(child).getPropertyValue("--x"),
+        getComputedStyle(parent).left,
+        getComputedStyle(child).left,
+        getComputedStyle(a).translate,
+      ];
+    `),
+    );
+    // the stage is 800px wide: 50% of it for the parent, of the parent for the child
+    expect(out).toEqual(["50%", "50%", "400px", "200px", "120px"]);
+  });
+
+  it("samples translate, rotate and scale at three times", async () => {
+    const out = pageStrings(
+      await run(`
+      const a = M.layer(stage, 10, 20);
+      const tl = M.timeline();
+      tl.to(a, { x: 110, y: 220, rotation: 90, scaleX: 3, scaleY: 2 }, 0, { dur: 2, ease: "linear" });
+      tl.boil(a, { amp: 2, fps: 12, variants: 3 });
+      const c = tl.finish(4);
+      const at = (t) => {
+        c.seek(t);
+        const s = getComputedStyle(a);
+        return [s.translate, s.rotate, s.scale].join(" | ");
+      };
+      return [at(0.01), at(1), at(3)];
+    `),
+    );
+    expect(out).toEqual([
+      "9.23px 21.96px | 0.55deg | 1.01 1.005",
+      "58.73px 120.96px | 45.1deg | 2 1.5",
+      "108.73px 220.96px | 90.1deg | 3 2",
+    ]);
+  });
 });

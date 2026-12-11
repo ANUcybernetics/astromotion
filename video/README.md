@@ -168,12 +168,13 @@ per tween" timeline falls into: filled animations that the browser auto-removes
 once a later one replaces them (which breaks seeking backwards), and a later
 animation's backwards fill clobbering an earlier state.
 
-Transforms go through registered custom properties (`--x`, `--y`, `--sx`,
-`--sy`, `--r`, plus the boil offsets `--bx`, `--by`, `--br`) feeding the
-individual `translate`, `scale` and `rotate` properties, so x and y animate on
-independent schedules. The engine registers them and the rule for
-`[data-motion]` itself. SVG elements transform about their own box
-(`transform-box: fill-box`).
+Transforms go through registered custom properties (`--astromotion-x`,
+`--astromotion-y`, `--astromotion-sx`, `--astromotion-sy`, `--astromotion-r`,
+plus the boil offsets `--astromotion-bx`, `--astromotion-by`,
+`--astromotion-br`) feeding the individual `translate`, `scale` and `rotate`
+properties, so x and y animate on independent schedules. The engine registers
+them and the rule for `[data-motion]` itself. SVG elements transform about their
+own box (`transform-box: fill-box`).
 
 ## Helpers
 

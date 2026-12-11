@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-11 (v0.40.1)
+
+### The motion engine's custom properties are prefixed
+
+**Breaking:** `astromotion/video/motion.js` registers its transform properties
+as `--astromotion-x`, `--astromotion-y`, `--astromotion-sx`, `--astromotion-sy`,
+`--astromotion-r` and the boil offsets `--astromotion-bx`, `--astromotion-by`,
+`--astromotion-br`. Registration is document-global, so the old bare names
+(`--x`, `--y`, `--sx`, `--sy`, `--r`, `--bx`, `--by`, `--br`) broke any other
+CSS on the page that used one for its own purpose: a non-length `--x: 50%`
+computed to `0px` and the property stopped inheriting. A page's own `--x` is now
+untouched. Code that sets or reads the engine's properties directly (a
+`style.setProperty("--x", ...)` on a layer, or `--sx: inherit` in a stylesheet)
+must use the prefixed names; the `x`, `y`, `scaleX`, `scaleY` and `rotation`
+channels of the timeline API are unchanged, as is the engine's output.
+
 ## 2026-12-11 (v0.40.0)
 
 ### Countdown timer component
