@@ -2,87 +2,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import * as exporter from "../src/deck-text.mjs";
-import * as helpers from "../src/parse-helpers.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixture = path.join(__dirname, "fixtures", "deck-text.deck.mdx");
-
-// `src/deck-text.mjs` is plain JavaScript and duplicates these parsers because
-// Node won't strip types from files under node_modules, so the shipped bin
-// can't import the TypeScript ones. Pin the copies to the originals: any new
-// directive (or change to an existing one) that lands in parse-helpers.ts
-// without reaching deck-text.mjs fails here.
-describe("deck-text directive parsing matches src/parse-helpers.ts", () => {
-  const directives = [
-    "/* _class: hero */",
-    "/* _class:   spaced   */",
-    "/* _class: */",
-    "/* _id: agenda extra */",
-    "/* _if: extended */",
-    "/* _animate */",
-    "/* _animate: shuffle */",
-    "/* _animate: */",
-    "/* notes: the removed directive */",
-    "/*\n  a multi-line comment\n*/",
-    "/* @include ./partial.mdx */",
-    "/* @include pkg/partials/foo.mdx trailing */",
-    "/* embed: topics/course-overview */",
-    "/* just a comment */",
-    "not an expression",
-    "",
-  ];
-
-  const parsers = [
-    ["parseMdxFlowExpression", exporter.parseMdxFlowExpression, helpers.parseMdxFlowExpression],
-    ["parseClassDirectiveMdx", exporter.parseClassDirectiveMdx, helpers.parseClassDirectiveMdx],
-    ["parseIdDirectiveMdx", exporter.parseIdDirectiveMdx, helpers.parseIdDirectiveMdx],
-    ["parseIfDirectiveMdx", exporter.parseIfDirectiveMdx, helpers.parseIfDirectiveMdx],
-    ["isLegacyNotesDirective", exporter.isLegacyNotesDirective, helpers.isLegacyNotesDirective],
-    ["isMultilineMdxComment", exporter.isMultilineMdxComment, helpers.isMultilineMdxComment],
-    [
-      "parseIncludeDirectiveMdx",
-      exporter.parseIncludeDirectiveMdx,
-      helpers.parseIncludeDirectiveMdx,
-    ],
-    [
-      "parseAnimateDirectiveMdx",
-      exporter.parseAnimateDirectiveMdx,
-      helpers.parseAnimateDirectiveMdx,
-    ],
-  ] as const;
-
-  for (const [parser, copy, original] of parsers) {
-    it(parser, () => {
-      for (const directive of directives) {
-        expect(copy(directive), `${parser}(${JSON.stringify(directive)})`).toEqual(
-          original(directive),
-        );
-      }
-    });
-  }
-
-  const fenceChecks = [
-    ["isNotesFence", exporter.isNotesFence, helpers.isNotesFence],
-    ["isCommentFence", exporter.isCommentFence, helpers.isCommentFence],
-  ] as const;
-
-  for (const [parser, copy, original] of fenceChecks) {
-    it(parser, () => {
-      for (const lang of ["notes", "comment", "js", "", null, undefined]) {
-        expect(copy(lang), `${parser}(${JSON.stringify(lang)})`).toEqual(original(lang));
-      }
-    });
-  }
-
-  it("resolveIncludePath", () => {
-    const from = path.join(__dirname, "main.deck.mdx");
-    for (const includePath of ["./includes/partial.mdx", "../test/includes/partial.mdx"]) {
-      expect(exporter.resolveIncludePath(includePath, from)).toBe(
-        helpers.resolveIncludePath(includePath, from),
-      );
-    }
-  });
-});
 
 describe("deckToMarkdown", () => {
   const markdown = exporter.deckToMarkdown(fixture);

@@ -217,5 +217,5 @@ export function astromotion(options: AstromotionOptions = {}): AstroIntegration 
 export { deckRemarkPlugins } from "./plugins/index.ts";
 export { deckTextEntries } from "./src/deck-entries.ts";
 export type { DeckTextEntriesOptions, DeckTextEntry, DeckTextOptions } from "./src/deck-entries.ts";
-export { DECKS_DIR, deckSlugFromPath } from "./src/deck-slug.ts";
+export { DECKS_DIR, deckSlugFromPath } from "./src/deck-slug.mjs";
 export { parseDeckFrontmatter } from "./src/meta.ts";

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### One copy of the directive parsers
+
+The directive parsers, the slug rule and the `@include` walk each exist once, as
+plain JavaScript the bins and the integration share, so `astromotion-text` and
+the build can no longer disagree about a directive. A deep import of
+`astromotion/src/parse-helpers.ts` or `astromotion/src/deck-slug.ts` becomes
+`.mjs`. `astromotion-check` lists decks in numeric order (week-10 after week-9).
+
 ### The check and PDF commands leave your servers running
 
 `astromotion-check` and `astromotion-pdf` start their own server with Astro's

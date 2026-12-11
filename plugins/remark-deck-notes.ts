@@ -2,7 +2,7 @@ import type { Root, RootContent } from "mdast";
 import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import { isLegacyNotesDirective, isNotesFence } from "../src/parse-helpers.ts";
+import { isLegacyNotesDirective, isNotesFence } from "../src/parse-helpers.mjs";
 import { attr, flowChildren, isSection } from "./section-directive.ts";
 
 // Notes are authored as markdown, so a fence body has to be parsed into mdast

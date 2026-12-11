@@ -1,12 +1,9 @@
+// Directive and syntax parsers shared by the remark plugins, the Vite plugin
+// and the bins. Plain JavaScript, typed by parse-helpers.d.mts, because the
+// bins run from node_modules, where Node will not strip types (see AGENTS.md).
+
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
-
-interface BgModifiers {
-  position?: "left" | "right";
-  size?: string;
-  splitPercent?: string;
-  filters?: string;
-}
 
 /**
  * Resolve an `@include` path against the file requesting it. Relative paths
@@ -14,7 +11,7 @@ interface BgModifiers {
  * specifiers (e.g. `astro-theme-anu/partials/foo.mdx`) go through Node's
  * package resolution starting from the requester.
  */
-export function resolveIncludePath(includePath: string, fromFile: string): string {
+export function resolveIncludePath(includePath, fromFile) {
   if (
     includePath.startsWith("./") ||
     includePath.startsWith("../") ||
@@ -25,13 +22,13 @@ export function resolveIncludePath(includePath: string, fromFile: string): strin
   return createRequire(fromFile).resolve(includePath);
 }
 
-export function parseMdxFlowExpression(value: string): string | null {
+export function parseMdxFlowExpression(value) {
   const trimmed = value.trim();
   if (!trimmed.startsWith("/*") || !trimmed.endsWith("*/")) return null;
   return trimmed.slice(2, -2).trim();
 }
 
-function parseMdxDirective(value: string, directive: string): string | null {
+function parseMdxDirective(value, directive) {
   const body = parseMdxFlowExpression(value);
   if (!body) return null;
   const prefix = directive + ":";
@@ -40,11 +37,11 @@ function parseMdxDirective(value: string, directive: string): string | null {
   return v || null;
 }
 
-export function parseClassDirectiveMdx(value: string): string | null {
+export function parseClassDirectiveMdx(value) {
   return parseMdxDirective(value, "_class");
 }
 
-export function parseIfDirectiveMdx(value: string): string | null {
+export function parseIfDirectiveMdx(value) {
   return parseMdxDirective(value, "_if");
 }
 
@@ -55,7 +52,7 @@ export function parseIfDirectiveMdx(value: string): string | null {
  * on screen. Only the first whitespace-delimited token is taken --- an id with
  * a space in it is not a valid link target.
  */
-export function parseIdDirectiveMdx(value: string): string | null {
+export function parseIdDirectiveMdx(value) {
   const id = parseMdxDirective(value, "_id");
   return id ? (id.split(/\s/)[0] ?? null) : null;
 }
@@ -71,11 +68,11 @@ export function parseIdDirectiveMdx(value: string): string | null {
  * format-check can't detect it either. A fence is immune by construction, at
  * every proseWrap setting.
  */
-export function isNotesFence(lang: string | null | undefined): boolean {
+export function isNotesFence(lang) {
   return lang === "notes";
 }
 
-export function isCommentFence(lang: string | null | undefined): boolean {
+export function isCommentFence(lang) {
   return lang === "comment";
 }
 
@@ -84,7 +81,7 @@ export function isCommentFence(lang: string | null | undefined): boolean {
  * it fails the build instead of silently losing its notes (an mdxFlowExpression
  * comment nobody claims just compiles to nothing).
  */
-export function isLegacyNotesDirective(value: string): boolean {
+export function isLegacyNotesDirective(value) {
   const body = parseMdxFlowExpression(value);
   return body !== null && body.startsWith("notes:");
 }
@@ -96,7 +93,7 @@ export function isLegacyNotesDirective(value: string): boolean {
  * which attribute to set. Delegating to the real parsers keeps the two in
  * step: a directive added below is guarded the day it exists.
  */
-export function isSlideDirective(value: string): boolean {
+export function isSlideDirective(value) {
   const parsers = [
     parseClassDirectiveMdx,
     parseIfDirectiveMdx,
@@ -112,11 +109,11 @@ export function isSlideDirective(value: string): boolean {
  * formatter corrupts. Single-line directives (`_class`, `_id`, `@include`, and
  * a consumer's own) are untouched by formatters and stay as they are.
  */
-export function isMultilineMdxComment(value: string): boolean {
+export function isMultilineMdxComment(value) {
   return parseMdxFlowExpression(value) !== null && value.includes("\n");
 }
 
-export function parseIncludeDirectiveMdx(value: string): string | null {
+export function parseIncludeDirectiveMdx(value) {
   const body = parseMdxFlowExpression(value);
   if (!body) return null;
   if (!body.startsWith("@include ")) return null;
@@ -137,7 +134,7 @@ export function parseIncludeDirectiveMdx(value: string): string | null {
  * two adjacent slides whose ids are equal, so giving two separate sequences
  * different ids stops them animating across the boundary between them.
  */
-export function parseAnimateDirectiveMdx(value: string): { id: string | null } | null {
+export function parseAnimateDirectiveMdx(value) {
   const body = parseMdxFlowExpression(value);
   if (body === null) return null;
   if (body === "_animate") return { id: null };
@@ -149,7 +146,7 @@ export function parseAnimateDirectiveMdx(value: string): { id: string | null } |
   return null;
 }
 
-export function extractFrontmatter(raw: string): { data: string; content: string } | null {
+export function extractFrontmatter(raw) {
   const open = "---\n";
   if (!raw.startsWith(open)) return null;
   const closeIdx = raw.indexOf("\n---\n", open.length);
@@ -165,10 +162,10 @@ export function extractFrontmatter(raw: string): { data: string; content: string
   };
 }
 
-export function parseBgModifiers(modifiers: string): BgModifiers {
-  const result: BgModifiers = {};
+export function parseBgModifiers(modifiers) {
+  const result = {};
   const tokens = modifiers.trim().split(/\s+/).filter(Boolean);
-  const filterParts: string[] = [];
+  const filterParts = [];
 
   for (const token of tokens) {
     const colonIdx = token.indexOf(":");

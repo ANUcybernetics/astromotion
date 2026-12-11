@@ -11,7 +11,7 @@ import {
   parseIdDirectiveMdx,
   parseIncludeDirectiveMdx,
   parseMdxFlowExpression,
-} from "../src/parse-helpers.ts";
+} from "../src/parse-helpers.mjs";
 
 describe("extractFrontmatter", () => {
   it("extracts frontmatter and content", () => {

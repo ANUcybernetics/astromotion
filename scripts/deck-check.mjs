@@ -37,7 +37,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
 import { chromeArgs, findChrome } from "../src/chrome.mjs";
-import { deckSlugsIn } from "../src/deck-files.mjs";
+import { deckSlugsIn } from "../src/deck-slug.mjs";
 import { measureSlide, TEXT_SELECTOR } from "../src/deck-check.mjs";
 
 const args = process.argv.slice(2);

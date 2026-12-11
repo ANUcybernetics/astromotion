@@ -3,7 +3,7 @@ import { dirname, resolve } from "node:path";
 import { buildState } from "../src/build-config.ts";
 import { deckAssetPath, deckProjectRoot } from "../src/deck-assets.ts";
 import { withBase } from "../src/head-urls.ts";
-import { parseBgModifiers } from "../src/parse-helpers.ts";
+import { parseBgModifiers } from "../src/parse-helpers.mjs";
 import {
   flowChildren,
   isSection,

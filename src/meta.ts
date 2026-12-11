@@ -1,5 +1,5 @@
 import { parse } from "yaml";
-import { extractFrontmatter } from "./parse-helpers.ts";
+import { extractFrontmatter } from "./parse-helpers.mjs";
 
 export interface DeckFrontmatter {
   title?: string;

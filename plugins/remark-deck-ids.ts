@@ -1,4 +1,4 @@
-import { parseIdDirectiveMdx } from "../src/parse-helpers.ts";
+import { parseIdDirectiveMdx } from "../src/parse-helpers.mjs";
 import { attr, sectionDirective } from "./section-directive.ts";
 
 export function remarkDeckIds() {

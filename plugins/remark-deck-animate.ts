@@ -1,4 +1,4 @@
-import { parseAnimateDirectiveMdx } from "../src/parse-helpers.ts";
+import { parseAnimateDirectiveMdx } from "../src/parse-helpers.mjs";
 import { attr, sectionDirective } from "./section-directive.ts";
 
 /**

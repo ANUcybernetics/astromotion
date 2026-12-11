@@ -54,16 +54,14 @@ is where the package lives once a consumer installs it, so a `.ts` bin (or a
 `.mjs` bin importing `plugins/*.ts`) fails at `npx` time even though it runs
 fine from a checkout.
 
-That's why `src/deck-text.mjs` carries its own copies of the directive parsers
-and the `@include` walk instead of importing `src/parse-helpers.ts` and
-`plugins/remark-deck-includes.ts`. `test/deck-text.test.ts` pins the copies to
-the originals: add or change a directive in `parse-helpers.ts` without mirroring
-it there and that test fails.
-
-`src/deck-text.d.mts` types that file by hand, and must stay in step with its
-exports. `src/deck-entries.ts` imports it and ships as TypeScript, so every
-consumer type-checks the import under its own tsconfig: without the
-declarations, a consumer with no `allowJs` fails on `pnpm typecheck` for a
+So code the bins share with the rest of the package is plain `.mjs`, with a
+hand-written `.d.mts` beside it: the directive parsers
+(`src/parse-helpers.mjs`), the slug rule (`src/deck-slug.mjs`), the `@include`
+walk (`src/deck-includes.mjs`) and the text exporter (`src/deck-text.mjs`). The
+`.ts` modules and plugins import the same files, so each exists once. Keep each
+`.d.mts` in step with its file's exports: shipped `.ts` files import these, so
+every consumer type-checks the import under its own tsconfig, and without the
+declarations a consumer with no `allowJs` fails on `pnpm typecheck` for a
 package it merely installed. Keep this package's tsconfig free of `allowJs` so
 the repo's own typecheck reproduces a consumer's.
 

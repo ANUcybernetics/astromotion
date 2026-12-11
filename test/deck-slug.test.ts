@@ -4,9 +4,7 @@ import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-// @ts-expect-error -- .mjs source with no type declarations
-import { deckSlugsIn } from "../src/deck-files.mjs";
-import { deckSlugFromPath } from "../src/deck-slug.ts";
+import { deckSlugsIn } from "../src/deck-slug.mjs";
 
 const FILES = [
   "intro.deck.mdx",
@@ -36,14 +34,6 @@ afterEach(() => {
 describe("deckSlugsIn", () => {
   it("finds decks at any depth and mounts slides.deck.mdx at its directory", () => {
     expect(deckSlugsIn(decksDir())).toEqual(["intro", "talks/2026/keynote", "week-3"]);
-  });
-
-  it("agrees with the slug the deck route uses", () => {
-    const dir = decksDir();
-    const routeSlugs = FILES.map((file) => deckSlugFromPath(join(dir, file)))
-      .filter((slug) => slug !== null)
-      .toSorted();
-    expect(deckSlugsIn(dir)).toEqual(routeSlugs);
   });
 
   it("throws when the directory is missing", () => {

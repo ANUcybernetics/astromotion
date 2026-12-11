@@ -9,7 +9,7 @@
  */
 
 import { relative } from "node:path";
-import { DECKS_DIR } from "./deck-slug.ts";
+import { DECKS_DIR } from "./deck-slug.mjs";
 
 /**
  * The project root a deck file belongs to: everything above its `src/decks`

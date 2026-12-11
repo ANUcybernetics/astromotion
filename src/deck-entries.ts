@@ -12,7 +12,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildState } from "./build-config.ts";
-import { DECKS_DIR, deckSlugFromPath } from "./deck-slug.ts";
+import { DECKS_DIR, deckSlugFromPath } from "./deck-slug.mjs";
 import { deckToMarkdown } from "./deck-text.mjs";
 import { parseDeckFrontmatter } from "./meta.ts";
 

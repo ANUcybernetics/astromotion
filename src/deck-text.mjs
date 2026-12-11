@@ -6,27 +6,27 @@
 // *looked at* (images, backgrounds, QR codes, components, layout directives),
 // and serialise what's left back to markdown. No Astro, no build, no browser.
 //
-// Deliberately plain JavaScript rather than TypeScript, and deliberately
-// standalone rather than importing `src/parse-helpers.ts` and
-// `plugins/remark-deck-includes.ts`: Node refuses to strip types from files
-// under `node_modules`, so anything a consumer runs as a bin has to be JS that
-// only imports JS. `test/deck-text.test.ts` pins the duplicated directive
-// parsing against the TypeScript originals so the two can't drift.
+// Plain JavaScript, typed by deck-text.d.mts, because astromotion-text runs it
+// from node_modules, where Node will not strip types (see AGENTS.md).
 
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { basename, dirname, resolve } from "node:path";
-import remarkFrontmatter from "remark-frontmatter";
+import { basename, resolve } from "node:path";
 import remarkGfm from "remark-gfm";
-import remarkMdx from "remark-mdx";
-import remarkParse from "remark-parse";
 import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 import { parse as parseYaml } from "yaml";
-
-const MAX_DEPTH = 10;
-
-const parser = unified().use(remarkParse).use(remarkGfm).use(remarkFrontmatter).use(remarkMdx);
+import { deckParser as parser, spliceIncludes } from "./deck-includes.mjs";
+import {
+  isCommentFence,
+  isLegacyNotesDirective,
+  isMultilineMdxComment,
+  isNotesFence,
+  parseAnimateDirectiveMdx,
+  parseClassDirectiveMdx,
+  parseIdDirectiveMdx,
+  parseIfDirectiveMdx,
+  parseMdxFlowExpression,
+} from "./parse-helpers.mjs";
 
 // `rule: "-"` keeps the slide separators looking like the ones in the source.
 // Everything MDX is removed before this runs, so an unhandled node type here
@@ -42,119 +42,6 @@ const serialiser = unified().use(remarkGfm).use(remarkStringify, {
   ruleSpaces: false,
   strong: "*",
 });
-
-/* ---------- directive parsing (mirrors src/parse-helpers.ts) ---------- */
-
-export function parseMdxFlowExpression(value) {
-  const trimmed = value.trim();
-  if (!trimmed.startsWith("/*") || !trimmed.endsWith("*/")) return null;
-  return trimmed.slice(2, -2).trim();
-}
-
-function parseMdxDirective(value, directive) {
-  const body = parseMdxFlowExpression(value);
-  if (!body) return null;
-  const prefix = directive + ":";
-  if (!body.startsWith(prefix)) return null;
-  const v = body.slice(prefix.length).trim();
-  return v || null;
-}
-
-export function parseClassDirectiveMdx(value) {
-  return parseMdxDirective(value, "_class");
-}
-
-export function parseIfDirectiveMdx(value) {
-  return parseMdxDirective(value, "_if");
-}
-
-export function parseIdDirectiveMdx(value) {
-  const id = parseMdxDirective(value, "_id");
-  return id ? (id.split(/\s/)[0] ?? null) : null;
-}
-
-export function isNotesFence(lang) {
-  return lang === "notes";
-}
-
-export function isCommentFence(lang) {
-  return lang === "comment";
-}
-
-export function isLegacyNotesDirective(value) {
-  const body = parseMdxFlowExpression(value);
-  return body !== null && body.startsWith("notes:");
-}
-
-export function isMultilineMdxComment(value) {
-  return parseMdxFlowExpression(value) !== null && value.includes("\n");
-}
-
-export function parseIncludeDirectiveMdx(value) {
-  const body = parseMdxFlowExpression(value);
-  if (!body) return null;
-  if (!body.startsWith("@include ")) return null;
-  const path = body.slice("@include ".length).trim().split(/\s/)[0];
-  return path || null;
-}
-
-export function parseAnimateDirectiveMdx(value) {
-  const body = parseMdxFlowExpression(value);
-  if (body === null) return null;
-  if (body === "_animate") return { id: null };
-  const prefix = "_animate:";
-  if (body.startsWith(prefix)) {
-    const id = body.slice(prefix.length).trim();
-    return { id: id || null };
-  }
-  return null;
-}
-
-export function resolveIncludePath(includePath, fromFile) {
-  if (
-    includePath.startsWith("./") ||
-    includePath.startsWith("../") ||
-    includePath.startsWith("/")
-  ) {
-    return resolve(dirname(fromFile), includePath);
-  }
-  return createRequire(fromFile).resolve(includePath);
-}
-
-/* ---------- include resolution ---------- */
-
-// Same splice-in-place walk as `remarkDeckIncludes`, minus the position
-// stripping: nothing downstream of here reads positions.
-function resolveIncludesIn(root, ancestors) {
-  const fromFile = ancestors.at(-1);
-  for (let i = root.children.length - 1; i >= 0; i--) {
-    const node = root.children[i];
-    if (node.type !== "mdxFlowExpression") continue;
-    const includePath = parseIncludeDirectiveMdx(node.value);
-    if (!includePath) continue;
-    if (!includePath.endsWith(".mdx")) {
-      throw new Error(
-        `@include only supports .mdx files, got: ${includePath}. Rename the file to .mdx.`,
-      );
-    }
-    const absPath = resolveIncludePath(includePath, fromFile);
-    if (ancestors.includes(absPath)) {
-      throw new Error(`@include cycle: ${[...ancestors, absPath].join(" → ")}`);
-    }
-    if (ancestors.length > MAX_DEPTH) {
-      throw new Error(`@include nesting deeper than ${MAX_DEPTH} levels: ${ancestors.join(" → ")}`);
-    }
-    let content;
-    try {
-      content = readFileSync(absPath, "utf-8");
-    } catch {
-      throw new Error(`@include file not found: ${includePath} (included from ${fromFile})`);
-    }
-    const includeRoot = parser.parse(content);
-    resolveIncludesIn(includeRoot, [...ancestors, absPath]);
-    root.children.splice(i, 1, ...includeRoot.children.filter((n) => !isFrontmatter(n)));
-  }
-}
 
 function isFrontmatter(node) {
   return node.type === "yaml" || node.type === "toml";
@@ -409,7 +296,7 @@ export function deckToMarkdown(deckPath, options = {}) {
   };
   const absPath = resolve(deckPath);
   const tree = parser.parse(readFileSync(absPath, "utf-8"));
-  resolveIncludesIn(tree, [absPath]);
+  spliceIncludes(tree, absPath);
 
   const frontmatterNode = tree.children.find((n) => n.type === "yaml");
   const frontmatter = frontmatterNode ? (parseYaml(frontmatterNode.value) ?? {}) : {};

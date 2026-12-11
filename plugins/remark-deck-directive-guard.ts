@@ -1,5 +1,5 @@
 import type { Root } from "mdast";
-import { isSlideDirective } from "../src/parse-helpers.ts";
+import { isSlideDirective } from "../src/parse-helpers.mjs";
 
 /**
  * A slide directive only works as a *flow* expression --- a `{/* … *​/}`

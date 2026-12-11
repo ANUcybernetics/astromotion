@@ -6,7 +6,7 @@ import { astromotion } from "../index.ts";
 import { runConfigSetup } from "./astro-hooks.ts";
 import { buildState } from "../src/build-config.ts";
 import { deckTextEntries } from "../src/deck-entries.ts";
-import { deckSlugFromPath } from "../src/deck-slug.ts";
+import { deckSlugFromPath } from "../src/deck-slug.mjs";
 
 const temporaryDirectories: string[] = [];
 

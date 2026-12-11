@@ -1,5 +1,5 @@
 import type { Parent, Root, RootContent } from "mdast";
-import { isCommentFence, isMultilineMdxComment } from "../src/parse-helpers.ts";
+import { isCommentFence, isMultilineMdxComment } from "../src/parse-helpers.mjs";
 
 /**
  * Strip authoring comments --- prose about a slide, written for whoever edits
