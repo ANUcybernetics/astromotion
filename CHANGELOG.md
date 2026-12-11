@@ -13,6 +13,13 @@ background image. See "Countdown timer" in the README.
 `import { type DeckFrontmatter } from "astromotion"` types the result of
 `parseDeckFrontmatter` without a deep import of `astromotion/src/meta.ts`.
 
+### No lines lost from printed `split` slides
+
+`theme/print.css` gives each slide in Reveal's print view `contain: size`.
+Without it Chrome paginated a slide's flex layout as if it could run onto a
+second page and clipped the lines it moved there, so the last item of a list in
+a `split` column could be missing from a `--notes` PDF.
+
 ### One set of Chrome variables
 
 `astromotion-pdf` documents `ASTROMOTION_CHROME_PATH` and

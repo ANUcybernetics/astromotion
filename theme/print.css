@@ -20,6 +20,13 @@ html.reveal-print .reveal .slides section {
      — keep the two in step. */
   display: grid !important;
   height: 720px !important;
+
+  /* Size containment states what the fixed canvas already means: nothing on
+     a slide changes the slide's size. Without it Chrome paginates a slide's
+     flex layouts (a `split` column, say) as if they could run onto a second
+     page, and the lines it moves there are clipped away, so the last item of
+     a list disappears from the PDF with nothing to show for it. */
+  contain: size;
 }
 
 html.reveal-print .reveal .speaker-notes-pdf[data-layout="separate-page"] {
