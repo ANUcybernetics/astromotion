@@ -1,4 +1,4 @@
-import type { AstroIntegration, ShikiConfig } from "astro";
+import type { AstroIntegration } from "astro";
 import mdx from "@astrojs/mdx";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -18,12 +18,6 @@ export interface AstromotionOptions {
   routePrefix?: string;
   /** Check the structure of built deck pages after a production build (default: true). */
   checkStructure?: boolean;
-  /**
-   * Shiki config for deck code blocks. Accepts the full `ShikiConfig`
-   * shape — either a single `theme`, or dual `themes` with optional
-   * `defaultColor`. Defaults to `{ theme: "vitesse-dark" }`.
-   */
-  shikiConfig?: ShikiConfig;
   /**
    * `cssVariable` names registered via Astro's top-level `fonts` config.
    * For each variable, astromotion injects `<Font cssVariable={v} preload />`
@@ -94,11 +88,11 @@ export function astromotion(options: AstromotionOptions = {}): AstroIntegration 
           : resolve(import.meta.dirname, "theme/default.css");
         const headPath = options.head ? resolve(projectRoot, options.head) : null;
 
+        // A site that registers mdx itself owns its markdown and Shiki config.
         const hasMdx = config.integrations.some((i) => i.name === "@astrojs/mdx");
         if (!hasMdx) {
-          const shikiConfig: ShikiConfig = options.shikiConfig ?? { theme: "vitesse-dark" };
           updateConfig({
-            integrations: [mdx({ shikiConfig })],
+            integrations: [mdx({ shikiConfig: { theme: "vitesse-dark" } })],
           });
         }
 

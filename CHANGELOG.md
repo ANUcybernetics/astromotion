@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The `shikiConfig` option is gone
+
+**Breaking:** remove `shikiConfig` from your `astromotion()` options. It applied
+only when astromotion registered `@astrojs/mdx` itself, which no site that
+registers mdx first ever hit. Deck code blocks take their highlighting from the
+site's mdx and `markdown.shikiConfig`; with no mdx of its own, a site gets
+`vitesse-dark`.
+
 ### The theme path resolves against the project root
 
 The `theme` option resolves against the project root, as `head` does, so a build

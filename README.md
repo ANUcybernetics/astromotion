@@ -334,8 +334,9 @@ Available `client:*` directives:
 ### Code blocks
 
 Fenced code blocks get syntax highlighting at build time via
-[Shiki](https://shiki.style). The theme defaults to `vitesse-dark` but is
-configurable --- see Options below.
+[Shiki](https://shiki.style), configured by the site's `@astrojs/mdx` and
+`markdown.shikiConfig`. When astromotion registers mdx itself, the theme is
+`vitesse-dark`.
 
 ### Smart typography
 
@@ -412,21 +413,8 @@ astromotion({
   injectRoutes: true, // inject /decks/[...slug] route (default: true)
   routePrefix: "/decks", // mount the injected route elsewhere, e.g. /lectures
   checkStructure: true, // verify generated deck markup after builds (default: true)
-  shikiConfig: { theme: "vitesse-dark" }, // full ShikiConfig (default: { theme: "vitesse-dark" })
   fontVariables: ["--font-deck"], // cssVariable names from astro.config's `fonts` to put in every deck head (default: all of them)
   head: "./src/components/DeckHeadExtra.astro", // component rendered at the end of every deck head (see "Head assets")
-});
-```
-
-The `shikiConfig` option accepts the full Astro `ShikiConfig` shape — single
-theme via `theme`, or dual light/dark themes via `themes`:
-
-```js
-astromotion({
-  shikiConfig: {
-    themes: { light: anuLight, dark: anuDark },
-    defaultColor: false,
-  },
 });
 ```
 
