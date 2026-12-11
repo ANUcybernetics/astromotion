@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### `DeckFrontmatter` from the package root
+
+`import { type DeckFrontmatter } from "astromotion"` types the result of
+`parseDeckFrontmatter` without a deep import of `astromotion/src/meta.ts`.
+
 ### One set of Chrome variables
 
 `astromotion-pdf` documents `ASTROMOTION_CHROME_PATH` and
