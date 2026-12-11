@@ -9,5 +9,6 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src", "plugins", "index.ts", "virtual.d.ts"]
+  "include": ["src", "plugins", "test", "index.ts", "virtual.d.ts"],
+  "exclude": ["test/fixtures"]
 }

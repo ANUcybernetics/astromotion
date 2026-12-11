@@ -68,7 +68,9 @@ async function themeAlias(options: AstromotionOptions): Promise<unknown> {
     integrations: [{ name: "@astrojs/mdx" }],
     updateConfig: (patch) => {
       const alias = patch.vite?.resolve?.alias;
-      if (alias && !Array.isArray(alias)) aliases.push(alias["virtual:astromotion/theme"]);
+      if (alias && "virtual:astromotion/theme" in alias) {
+        aliases.push(alias["virtual:astromotion/theme"]);
+      }
       return stubConfig(patch);
     },
   });
