@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-11 (v0.40.1)
+## 2026-12-11 (v0.41.0)
 
 ### The motion engine's custom properties are prefixed
 
