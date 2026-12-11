@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Two unused video exports are gone
+
+`astromotion/video/motion.js` drops the `EASES` export, and `ready()` leaves
+`window.TIMING` unset. No composition read either: `ease(name)` and the `T`
+passed to the build function carry the same information.
+
 ### Bin options parsed by Node
 
 `astromotion-check` and `astromotion-text` parse their options with Node's

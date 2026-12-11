@@ -44,7 +44,6 @@ EASE_FNS["in-out"] = EASE_FNS["in-out-cubic"];
 const outBack = (s) => (t) => 1 + (s + 1) * (t - 1) ** 3 + s * (t - 1) ** 2;
 EASE_FNS["out-back"] = outBack(1.70158);
 const OUT_BACK = /^out-back\((\d*\.?\d+)\)$/;
-export const EASES = Object.keys(EASE_FNS);
 
 const EASE_STOPS = 64;
 const easeCache = new Map();
@@ -696,7 +695,6 @@ export function ready(build, { fonts = [], captions: withCaptions = true } = {})
     fetch(src).then((r) => r.json()),
     ...fonts.map((f) => document.fonts.load(f)),
   ]).then(([T0]) => {
-    window.TIMING = T0;
     const S = stage(root);
     const T = timing(T0);
     const tl = timeline();
