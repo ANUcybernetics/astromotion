@@ -700,7 +700,8 @@ Options:
   `@page` rule). It needs the optional [puppeteer-core](https://pptr.dev) peer
   dependency (`pnpm add -D puppeteer-core`) and a local Chrome/Chromium ---
   unlike decktape mode there's no bundled-browser fallback. The
-  `DECKTAPE_CHROME_PATH` / `DECKTAPE_CHROME_ARGS` variables apply here too.
+  `ASTROMOTION_CHROME_PATH` / `ASTROMOTION_CHROME_ARGS` variables apply here
+  too.
 - `--handout` --- export a lectern handout (default output
   `<slug>-handout.pdf`): the same slides and notes imposed three rows to a
   landscape A4 page, each slide thumbnail beside its own notes. Prints through
@@ -718,12 +719,12 @@ names several must give each mode its own, and says so rather than guessing.
 
 Environment variables:
 
-- `DECKTAPE_CHROME_PATH` --- Chrome/Chromium binary for decktape to drive. When
-  unset the script looks in the usual macOS and Linux install locations, and
-  only falls back to decktape's bundled Chromium (a large one-off download) if
-  none is found.
-- `DECKTAPE_CHROME_ARGS` --- comma-separated Chrome flags, e.g. `--no-sandbox`
-  (needed in containers and some Linux setups)
+- `ASTROMOTION_CHROME_PATH` --- Chrome/Chromium binary to drive. When unset the
+  script looks in the usual macOS and Linux install locations, and only falls
+  back to decktape's bundled Chromium (a large one-off download) if none is
+  found.
+- `ASTROMOTION_CHROME_ARGS` --- comma-separated Chrome flags, e.g.
+  `--no-sandbox` (needed in containers and some Linux setups)
 - `DECKTAPE_MAX_SLIDES` --- safety cap on exported slides (default 500)
 - `DECKTAPE_VERSION` --- decktape version npx runs (default 3.16.1)
 

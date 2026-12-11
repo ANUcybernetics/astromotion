@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### One set of Chrome variables
+
+`astromotion-pdf` documents `ASTROMOTION_CHROME_PATH` and
+`ASTROMOTION_CHROME_ARGS`, as `astromotion-check` does, and names them in its
+error when no browser is found. `DECKTAPE_CHROME_PATH` and
+`DECKTAPE_CHROME_ARGS` still work.
+
 ### Two unused video exports are gone
 
 `astromotion/video/motion.js` drops the `EASES` export, and `ready()` leaves

@@ -32,8 +32,8 @@ export function puppeteerCacheChrome() {
 
 // Prefer an explicit override, then the usual macOS and Linux install
 // locations, then a complete binary already in puppeteer's own cache.
-// `DECKTAPE_CHROME_PATH` is the older name and still honoured: it predates
-// this helper being shared with a script that has nothing to do with decktape.
+// `DECKTAPE_CHROME_PATH` and `DECKTAPE_CHROME_ARGS` are honoured as
+// undocumented fallbacks for environments that set them.
 // Returns undefined when nothing is found; callers decide whether that is
 // fatal (`astromotion-check`, which drives Chrome itself) or recoverable
 // (`astromotion-pdf`, which can fall back to decktape's bundled Chromium).

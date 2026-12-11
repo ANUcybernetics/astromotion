@@ -39,9 +39,9 @@
 // names one file, so it is only accepted when one mode was asked for.
 //
 // Environment:
-//   DECKTAPE_CHROME_PATH  Chrome/Chromium binary (overrides discovery)
-//   DECKTAPE_CHROME_ARGS  comma-separated Chrome flags, e.g. "--no-sandbox"
-//                         (needed in containers and some Linux setups)
+//   ASTROMOTION_CHROME_PATH  Chrome/Chromium binary (overrides discovery)
+//   ASTROMOTION_CHROME_ARGS  comma-separated Chrome flags, e.g. "--no-sandbox"
+//                            (needed in containers and some Linux setups)
 //   DECKTAPE_MAX_SLIDES   safety cap on exported slides (default 500); the
 //                         generic plugin stops at the last slide on its own
 //   DECKTAPE_VERSION      decktape version npx runs (default 3.16.1)
@@ -222,7 +222,7 @@ const decktapeVersion = process.env.DECKTAPE_VERSION ?? "3.16.1";
 async function printWithChrome(mode, rawOutput, query, prepare) {
   if (!chromePath) {
     console.error(
-      `✗ ${mode} needs a Chrome/Chromium binary (install one or set DECKTAPE_CHROME_PATH).`,
+      `✗ ${mode} needs a Chrome/Chromium binary (install one or set ASTROMOTION_CHROME_PATH).`,
     );
     process.exit(1);
   }
