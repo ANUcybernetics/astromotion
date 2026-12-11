@@ -679,9 +679,9 @@ decks.sort((a, b) => a.slug.localeCompare(b.slug));
 
 The bundled `astromotion-pdf` command exports the projection deck by default,
 and a presenter guide (`--notes`) or a lectern handout (`--handout`) on request.
-For the deck it builds the site, starts a preview server, captures it with
-[decktape](https://github.com/astefanutti/decktape), compresses the result with
-Ghostscript, and cleans up:
+It builds the site, starts a preview server, prints Reveal's print view
+(`?print-pdf`) with headless Chrome, compresses the result with Ghostscript, and
+cleans up:
 
 ```sh
 npx astromotion-pdf my-talk output.pdf
@@ -695,10 +695,14 @@ argument names only one file:
 npx astromotion-pdf my-talk --slides=deck.pdf --notes=guide.pdf
 ```
 
-The build is the only thing the modes share --- each still captures and
-compresses on its own, and capture dominates the run (decktape pauses between
-slides), so this saves the build rather than a proportion of the total. Naming
-no mode at all means `--slides`, so every existing invocation keeps working.
+The build is the only thing the modes share --- each still prints and compresses
+on its own. Naming no mode at all means `--slides`.
+
+It needs the optional [puppeteer-core](https://pptr.dev) peer dependency
+(`pnpm add -D puppeteer-core`) and a local Chrome or Chromium, and checks for
+both before it builds. Every mode prints with `preferCSSPageSize: true`, so the
+page size comes from the `@page` rule: Reveal's own 1280x720 canvas for the deck
+and the presenter guide, landscape A4 for the handout.
 
 Options:
 
@@ -707,27 +711,21 @@ Options:
 - `--port=4400` --- port for the command's own preview server. By default it
   takes a free port from the OS, so the server runs alongside any the site
   already has; a `--port` that is in use is an error.
-- `--no-compress` --- keep the raw decktape PDF. The raw capture embeds every
+- `--no-compress` --- keep the raw Chrome PDF. The raw capture embeds every
   slide background at its source resolution, so decks with full-bleed images
   land at 100 MB+; compression cuts that to a few MB with no visible loss at
   presentation scale. It needs Ghostscript 10.07 or later (see
   [Compression](#compression)); with `gs` missing the script keeps the raw PDF
   and says so, and with an older one it stops before building.
-- `--slides` --- the projection deck. This is what you get when no mode is
+- `--slides` --- the projection deck, a page per fragment step, as the deck
+  steps through its builds when projected. This is what you get when no mode is
   named, so it only needs saying to ask for the deck alongside another mode.
 - `--notes` --- export a presenter guide: each slide followed by a page of its
-  speaker notes (default output `<slug>-notes.pdf`). This mode skips decktape
-  and prints Reveal's `?print-pdf&showNotes=separate-page` view with headless
-  Chrome (`preferCSSPageSize: true`, so the page size comes from Reveal's
-  `@page` rule). It needs the optional [puppeteer-core](https://pptr.dev) peer
-  dependency (`pnpm add -D puppeteer-core`) and a local Chrome/Chromium ---
-  unlike decktape mode there's no bundled-browser fallback. The
-  `ASTROMOTION_CHROME_PATH` / `ASTROMOTION_CHROME_ARGS` variables apply here
-  too.
+  speaker notes (default output `<slug>-notes.pdf`), from Reveal's
+  `?print-pdf&showNotes=separate-page` view.
 - `--handout` --- export a lectern handout (default output
   `<slug>-handout.pdf`): the same slides and notes imposed three rows to a
-  landscape A4 page, each slide thumbnail beside its own notes. Prints through
-  headless Chrome like `--notes`, and has the same requirements. One row per
+  landscape A4 page, each slide thumbnail beside its own notes. One row per
   slide, with any fragment build shown complete, and the notes set as live text
   rather than a scaled image --- a row whose notes run past its height clips
   rather than reflowing the page. The layout is `html.astromotion-handout` in
@@ -742,30 +740,16 @@ names several must give each mode its own, and says so rather than guessing.
 Environment variables:
 
 - `ASTROMOTION_CHROME_PATH` --- Chrome/Chromium binary to drive. When unset the
-  script looks in the usual macOS and Linux install locations, and only falls
-  back to decktape's bundled Chromium (a large one-off download) if none is
-  found.
+  script looks in the usual macOS and Linux install locations, then in
+  puppeteer's browser cache (`npx puppeteer browsers install chrome` fills it).
 - `ASTROMOTION_CHROME_ARGS` --- comma-separated Chrome flags, e.g.
   `--no-sandbox` (needed in containers and some Linux setups)
-- `DECKTAPE_MAX_SLIDES` --- safety cap on exported slides (default 500)
-- `DECKTAPE_VERSION` --- decktape version npx runs (default 3.16.1)
 
-The script uses generous pauses between slides (5 seconds load, 2.5 seconds per
-slide) to handle heavy decks. decktape's `reveal` plugin can't drive astromotion
-decks (reveal.js 6 is initialised as an ES module and never lands on `window`),
-so the script uses the `generic` plugin, stepping through slides by key
-press --- if you invoke decktape by hand, do the same:
-
-```sh
-npx decktape generic --key=ArrowRight --size=1280x720 http://localhost:4321/decks/my-talk/ output.pdf
-```
-
-`--size` sets the browser viewport, not the slide canvas: the canvas is fixed at
-1280x720 and Reveal scales it to fit, so a larger viewport does **not** sharpen
-the export. Chrome embeds slide background images at their source resolution
-either way (measured identical at 1280x720 and 1920x1080) and text is vector ---
-only the PDF's nominal page size in points changes. Keep any override at 16:9;
-another ratio letterboxes the canvas into the page.
+The script waits for the deck's network to go idle and its fonts to load, then
+pauses 5 seconds for backgrounds and late layout before printing. The canvas is
+fixed at 1280x720 whatever the browser window, and Chrome embeds slide
+background images at their source resolution, so there is no resolution to
+choose.
 
 ### Compression
 
@@ -808,24 +792,10 @@ macOS Quartz (Preview, Safari, Quick Look) misdraws it.
 
 ### Export mode
 
-Both capture modes load the deck with `?astromotion-export`. A deck served that
-way sets `data-astromotion-export` on `<html>` and stops `setInterval` from
-scheduling anything, so a live widget renders its first frame and then holds
-still. `setTimeout` is left alone (Reveal and Astro use it for one-shot startup
-work), so nothing about how the deck builds itself changes.
-
-That matters because the `generic` plugin decides the deck is over when a
-`MutationObserver` over the whole document sees nothing change for a second
-after ArrowRight. Any element that keeps redrawing --- a talk timer, a
-countdown, a marquee --- means it never stops, and the export runs to
-`DECKTAPE_MAX_SLIDES`, silently appending hundreds of copies of the final slide.
-
-Freezing timers covers the usual case. A widget animating by another route (CSS
-keyframes that mutate the DOM, a canvas driven by `requestAnimationFrame`) can
-still run an export away, so if a deck exports far more slides than it has,
-that's where to look: hide the offender for the export rather than raising the
-cap. `{/* _if: live */}` gates a whole slide behind a query param, and
-`[data-astromotion-export] .my-widget { display: none }` gates any part of one.
+Every mode loads the deck with `?astromotion-export`, which sets
+`data-astromotion-export` on `<html>`. Style the export with it:
+`[data-astromotion-export] .my-widget { display: none }` hides a live widget
+from the PDF, and `{/* _if: live */}` gates a whole slide behind a query param.
 
 ## Text export
 

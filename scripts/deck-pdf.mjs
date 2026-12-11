@@ -1,38 +1,32 @@
 #!/usr/bin/env node
 // Export an astromotion deck to PDF.
 //
-// Pipeline: astro build -> astro preview -> decktape (generic plugin,
-// key-driven navigation) -> Ghostscript compression (on by default: the raw
+// Pipeline: astro build -> astro preview -> headless Chrome prints Reveal's
+// print view (?print-pdf) -> Ghostscript compression (on by default: the raw
 // capture embeds every background at source resolution, so a deck with
 // full-bleed images lands at 100 MB+; the settings and the Ghostscript version
 // floor are explained in src/pdf-compress.mjs).
 //
-// With --notes or --handout the deck is instead printed via headless Chrome
-// against Reveal's print view (?print-pdf&showNotes=separate-page): --notes
-// gives a presenter guide with each slide followed by its speaker-notes page,
-// --handout imposes the same material three rows to a landscape A4 page with
-// each slide beside its own notes. decktape can't do either (it screenshots
-// slides one by one), so both drive Chrome directly through puppeteer-core ---
-// an optional peer dependency your project must install to use them.
+// Every mode prints the same view. --slides is the deck as projected, a page
+// per fragment step; --notes adds Reveal's `showNotes=separate-page`, so each
+// slide is followed by its speaker-notes page; --handout imposes that material
+// three rows to a landscape A4 page with each slide beside its own notes.
+// Chrome is driven through puppeteer-core, an optional peer dependency your
+// project must install to export at all.
 //
 // Several modes may be asked for at once, and then share the one `astro build`
-// and preview server. That is the only thing they share: each mode captures
-// and compresses separately, and capture dominates the run (decktape pauses
-// per slide), so asking for three modes together saves the build, not two
-// thirds of the time.
+// and preview server. Each mode still prints and compresses separately.
 //
 // Usage: astromotion-pdf <slug> [output.pdf] [options]
 //   --prefix=/decks   route prefix the site serves decks under
 //   --port=4400       preview server port (default: a free one the OS picks)
-//   --no-compress     skip Ghostscript and keep the raw decktape PDF
+//   --no-compress     skip Ghostscript and keep the raw Chrome PDF
 //   --slides          the projection deck (the default when no mode is named;
 //                     name it explicitly to ask for it alongside another mode)
 //   --notes           presenter guide: slides + interleaved speaker-notes
-//                     pages (default output <slug>-notes.pdf; requires
-//                     puppeteer-core and a local Chrome/Chromium)
+//                     pages (default output <slug>-notes.pdf)
 //   --handout         lectern handout: three slide-and-notes rows to a
-//                     landscape A4 page (default output <slug>-handout.pdf;
-//                     same requirements as --notes)
+//                     landscape A4 page (default output <slug>-handout.pdf)
 //
 // Each mode flag also takes its own output path --- `--notes=guide.pdf` ---
 // which is how a multi-mode run names its files. The positional output path
@@ -42,22 +36,8 @@
 //   ASTROMOTION_CHROME_PATH  Chrome/Chromium binary (overrides discovery)
 //   ASTROMOTION_CHROME_ARGS  comma-separated Chrome flags, e.g. "--no-sandbox"
 //                            (needed in containers and some Linux setups)
-//   DECKTAPE_MAX_SLIDES   safety cap on exported slides (default 500); the
-//                         generic plugin stops at the last slide on its own
-//   DECKTAPE_VERSION      decktape version npx runs (default 3.16.1)
-//
-// Runaway exports: the generic plugin decides the deck is over when a
-// MutationObserver over the whole document sees nothing change for a second
-// after ArrowRight, so ANY element that keeps redrawing defeats it and the
-// export grinds to DECKTAPE_MAX_SLIDES, silently emitting hundreds of
-// duplicate trailing pages. Both capture modes therefore load the deck with
-// `?astromotion-export`, which stops repeating timers (see DeckHead.astro). A
-// widget animating by some other route --- CSS keyframes that mutate the DOM,
-// a canvas driven by requestAnimationFrame --- can still run an export away;
-// hide it for the export (`_if:` gates a whole slide, and
-// `[data-astromotion-export]` any part of one) rather than raising the cap.
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { renameSync, statSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -110,39 +90,12 @@ if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536))
   process.exit(1);
 }
 
-// Chrome discovery lives in src/chrome.mjs, shared with astromotion-check.
-// decktape drives a real browser via puppeteer; when we find a complete
-// binary we pass it via --chrome-path and set PUPPETEER_SKIP_DOWNLOAD so
-// puppeteer never has to find (or download) one itself. With no match
-// anywhere we fall back to decktape's bundled Chromium, downloads and all,
-// rather than failing on a browserless machine.
-
-function run(command, cmdArgs, env = process.env) {
-  const result = spawnSync(command, cmdArgs, { stdio: "inherit", env });
+function run(command, cmdArgs) {
+  const result = spawnSync(command, cmdArgs, { stdio: "inherit" });
   if (result.status !== 0) {
     console.error(`\n✗ ${command} failed (exit ${result.status})`);
     process.exit(result.status ?? 1);
   }
-}
-
-// decktape occasionally dies mid-capture with "Attempted to use detached
-// Frame" --- a timing bug in its progress-bar code, not a problem with the
-// deck. It's intermittent, so just retry the whole capture a few times.
-// Asynchronous, unlike `run`: the preview server it captures runs in this
-// process and has to keep serving while decktape works.
-async function runWithRetry(command, cmdArgs, attempts, env = process.env) {
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    const status = await new Promise((ok) =>
-      spawn(command, cmdArgs, { stdio: "inherit", env }).on("close", ok),
-    );
-    if (status === 0) return;
-    console.warn(
-      `⚠ decktape attempt ${attempt}/${attempts} failed (exit ${status})` +
-        (attempt < attempts ? " --- retrying" : ""),
-    );
-  }
-  console.error(`\n✗ decktape failed after ${attempts} attempts`);
-  process.exit(1);
 }
 
 // Checked before the build so an unusable Ghostscript fails in seconds, not
@@ -164,8 +117,28 @@ if (compress) {
   }
 }
 
+// Checked before the build too, so a missing browser fails in seconds.
+// puppeteer-core is an optional peer: a site that never exports PDFs should
+// not have to carry it.
+let puppeteer;
+try {
+  ({ default: puppeteer } = await import("puppeteer-core"));
+} catch {
+  console.error(
+    "✗ astromotion-pdf needs puppeteer-core (an optional peer dependency).\n" +
+      "  Install it in your project:  pnpm add -D puppeteer-core",
+  );
+  process.exit(1);
+}
 const chromePath = findChrome();
-if (chromePath) console.log(`Using browser: ${chromePath}`);
+if (!chromePath) {
+  console.error(
+    "✗ No Chrome or Chromium found. Install one, or point ASTROMOTION_CHROME_PATH\n" +
+      "  at a binary, or fetch one with:  npx puppeteer browsers install chrome",
+  );
+  process.exit(1);
+}
+console.log(`Using browser: ${chromePath}`);
 
 console.log("Building site...");
 run("npx", ["astro", "build"]);
@@ -186,41 +159,22 @@ if (!response.ok) {
   console.error(`✗ No deck at ${url} (${response.status}); check the slug and --prefix.`);
   process.exit(1);
 }
-// Both capture modes ask the deck for its still-frame behaviour: no repeating
-// timers, so a live widget can't keep the DOM changing (see DeckHead.astro).
+// `astromotion-export` marks the page as an export (`data-astromotion-export`
+// on <html>), for theme/print.css and any deck that styles its PDF.
 const exportUrl = `${url}?astromotion-export`;
 
 const chromeArgs = resolveChromeArgs();
-const maxSlides = process.env.DECKTAPE_MAX_SLIDES ?? "500";
-const decktapeVersion = process.env.DECKTAPE_VERSION ?? "3.16.1";
 
-// Presenter-guide and handout modes: load Reveal's print view and let Chrome
-// print it. `preferCSSPageSize: true` is essential --- the page size comes
-// from a CSS `@page` rule (Reveal's own `1280px 720px` for --notes, the
+// Every mode loads Reveal's print view and lets Chrome print it.
+// `preferCSSPageSize: true` is essential --- the page size comes from a CSS
+// `@page` rule (Reveal's own `1280px 720px` for --slides and --notes, the
 // landscape A4 the handout swaps in for it), and letting Chrome letterbox that
 // onto its default paper drifts every page break (see theme/print.css).
 //
 // `prepare` runs in the page once it has settled and before the print, and is
 // where --handout rewrites the DOM.
-async function printWithChrome(mode, rawOutput, query, prepare) {
-  if (!chromePath) {
-    console.error(
-      `✗ ${mode} needs a Chrome/Chromium binary (install one or set ASTROMOTION_CHROME_PATH).`,
-    );
-    process.exit(1);
-  }
-  let puppeteer;
-  try {
-    ({ default: puppeteer } = await import("puppeteer-core"));
-  } catch {
-    console.error(
-      `✗ ${mode} requires puppeteer-core (an optional peer dependency).\n` +
-        "  Install it in your project: pnpm add -D puppeteer-core",
-    );
-    process.exit(1);
-  }
-
-  const printUrl = `${exportUrl}&print-pdf&showNotes=separate-page${query}`;
+async function printWithChrome(rawOutput, query, prepare) {
+  const printUrl = `${exportUrl}&print-pdf${query}`;
   const browser = await puppeteer.launch({
     executablePath: chromePath,
     args: chromeArgs,
@@ -237,8 +191,7 @@ async function printWithChrome(mode, rawOutput, query, prepare) {
       console.warn("⚠ Page never went network-idle; printing anyway.");
     }
     await page.evaluate(() => document.fonts.ready);
-    // Same settling pause decktape mode uses (--load-pause): backgrounds and
-    // late layout work have no load event to await.
+    // Backgrounds and late layout work have no load event to await.
     await new Promise((r) => setTimeout(r, 5000));
     if (prepare) await page.evaluate(prepare);
     await page.pdf({
@@ -252,9 +205,18 @@ async function printWithChrome(mode, rawOutput, query, prepare) {
   }
 }
 
+// Reveal's default `pdfSeparateFragments` prints a page per fragment step, so
+// the deck steps through its builds as it does when projected.
+function captureSlides(rawOutput) {
+  console.log("Printing slides with headless Chrome...");
+  return printWithChrome(rawOutput, "");
+}
+
+const NOTES = "&showNotes=separate-page";
+
 function captureNotes(rawOutput) {
   console.log("Printing slides + notes with headless Chrome...");
-  return printWithChrome("--notes", rawOutput, "");
+  return printWithChrome(rawOutput, NOTES);
 }
 
 // The handout is the notes print view re-imposed: Reveal leaves `.slides`
@@ -271,7 +233,7 @@ function captureNotes(rawOutput) {
 // copy wants anyway.
 function captureHandout(rawOutput) {
   console.log("Printing handout with headless Chrome...");
-  return printWithChrome("--handout", rawOutput, "&pdfSeparateFragments=false", () => {
+  return printWithChrome(rawOutput, `${NOTES}&pdfSeparateFragments=false`, () => {
     const slides = document.querySelector(".reveal .slides");
     const children = [...slides.children];
 
@@ -339,39 +301,6 @@ function captureHandout(rawOutput) {
   });
 }
 
-// decktape's `reveal` plugin can't drive astromotion decks: it requires a
-// global `Reveal` exposing `availableFragments`, but astromotion initialises
-// reveal.js 6 as an ES module and never puts it on `window`, so the plugin
-// refuses to activate. We use the `generic` plugin instead, which navigates by
-// key press (ArrowRight steps through fragments and slides) and stops once a
-// frame repeats --- no Reveal API needed, so it's robust across reveal.js
-// versions. Each frame is captured in its settled state, so auto-animate
-// slides export correctly.
-function captureSlides(rawOutput) {
-  console.log("Capturing slides with decktape...");
-  return runWithRetry(
-    "npx",
-    [
-      "--yes",
-      `decktape@${decktapeVersion}`,
-      "generic",
-      // `=` form throughout: decktape's parser otherwise reads a flag-like
-      // value (e.g. `--chrome-arg --no-sandbox`) as the next option and bails.
-      "--key=ArrowRight",
-      `--max-slides=${maxSlides}`,
-      "--size=1280x720",
-      "--load-pause=5000",
-      "--pause=2500",
-      ...(chromePath ? [`--chrome-path=${chromePath}`] : []),
-      ...chromeArgs.map((a) => `--chrome-arg=${a}`),
-      exportUrl,
-      rawOutput,
-    ],
-    3,
-    chromePath ? { ...process.env, PUPPETEER_SKIP_DOWNLOAD: "1" } : process.env,
-  );
-}
-
 const mb = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
 const captures = { slides: captureSlides, notes: captureNotes, handout: captureHandout };
@@ -418,7 +347,3 @@ if (ghostscriptVersion) {
 }
 
 console.log(`\n${modes.map((m) => `✓ Wrote ${outputs[m]}`).join("\n")}`);
-
-// decktape (and its Chromium) can leave handles open that keep the event loop
-// alive even after the PDF is written, so exit explicitly once it's done.
-process.exit(0);

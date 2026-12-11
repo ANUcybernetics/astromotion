@@ -32,15 +32,10 @@ export function puppeteerCacheChrome() {
 
 // Prefer an explicit override, then the usual macOS and Linux install
 // locations, then a complete binary already in puppeteer's own cache.
-// `DECKTAPE_CHROME_PATH` and `DECKTAPE_CHROME_ARGS` are honoured as
-// undocumented fallbacks for environments that set them.
-// Returns undefined when nothing is found; callers decide whether that is
-// fatal (`astromotion-check`, which drives Chrome itself) or recoverable
-// (`astromotion-pdf`, which can fall back to decktape's bundled Chromium).
+// Returns undefined when nothing is found.
 export function findChrome() {
   const candidates = [
     process.env.ASTROMOTION_CHROME_PATH,
-    process.env.DECKTAPE_CHROME_PATH,
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/usr/bin/google-chrome",
@@ -55,7 +50,7 @@ export function findChrome() {
 // Chrome flags from the environment, e.g. "--no-sandbox" for containers and
 // Linux setups with AppArmor user-namespace restrictions.
 export function chromeArgs() {
-  return (process.env.ASTROMOTION_CHROME_ARGS ?? process.env.DECKTAPE_CHROME_ARGS ?? "")
+  return (process.env.ASTROMOTION_CHROME_ARGS ?? "")
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);

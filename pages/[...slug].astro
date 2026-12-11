@@ -67,6 +67,11 @@ const { Content, frontmatter } = Astro.props;
     if (cond && !params.has(cond)) slide.remove();
   });
 
+  // `astromotion-pdf` loads the deck with `?astromotion-export`; the attribute
+  // lets a theme or component style the export (see "Export mode" in the
+  // README), and theme/print.css keys off it.
+  if (params.has("astromotion-export")) document.documentElement.dataset.astromotionExport = "";
+
   const deck = new Reveal({
     width: 1280,
     height: 720,

@@ -68,18 +68,16 @@ function sessionStore(): ViewedStore | undefined {
   }
 }
 
-// Two different "this isn't a human reading a deck" URL flags, easy to conflate:
-// `print-pdf` is Reveal's own print view, which astromotion doesn't use, and
-// `astromotion-export` is what `astromotion-pdf` actually loads a deck with.
-// The card doesn't swallow keys the way Reveal's overlay did, so it no longer
-// truncates a decktape export --- but it would still be painted over the first
-// page of every PDF, so both stay suppressed.
+// Two "this isn't a human reading a deck" URL flags: `print-pdf` is Reveal's
+// print view, and `astromotion-export` is what `astromotion-pdf` adds to it.
+// The card would be painted over the first page of every PDF, so either one
+// suppresses it.
 export function isSuppressedView(search: string): boolean {
   const params = new URLSearchParams(search);
   return params.has("print-pdf") || params.has("astromotion-export");
 }
 
-// Any browser being driven programmatically --- decktape, `astromotion-check`,
+// Any browser being driven programmatically --- `astromotion-check`,
 // a consumer's screenshot job --- is not a viewer who needs teaching the key
 // bindings, and a card over the first slide would be read as slide content.
 function isAutomatedView(): boolean {

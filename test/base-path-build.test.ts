@@ -147,23 +147,9 @@ describe("deck head under a base path", () => {
     expect(omitted.querySelector('meta[name="fixture-head"]')).toBeNull();
   });
 
-  // The export-mode guard freezes repeating timers so a live widget can't keep
-  // decktape's end detection from ever firing (see scripts/deck-pdf.mjs). It
-  // only works ahead of the module scripts that hydrate components, which means
-  // inline in the head --- a bundled or `type="module"` script would be
-  // deferred and run too late, with nothing about the built page saying so.
-  it("guards against runaway exports from an inline head script", () => {
-    const guards = [...configured.head.querySelectorAll("script")].filter(
-      (s) => !s.hasAttribute("src") && s.textContent?.includes("astromotion-export"),
-    );
-    expect(guards).toHaveLength(1);
-    expect(guards[0].hasAttribute("type")).toBe(false);
-    expect(guards[0].textContent).toContain("setInterval");
-  });
-
   // Astro hashes the scripts it bundles into a site's CSP, but not an
-  // `is:inline` one, so the export guard registers its own hash. Without it the
-  // browser blocks the guard on any site that turns security.csp on.
+  // `is:inline` one, so any inline script the deck head emits has to register
+  // its own hash or the browser blocks it on a site with security.csp.
   it("covers every inline script with the page's CSP when the site enables one", () => {
     const csp = withCsp
       .querySelector('meta[http-equiv="content-security-policy"]')
@@ -173,7 +159,6 @@ describe("deck head under a base path", () => {
       withCsp.querySelectorAll("script:not([src])"),
       (s) => s.textContent ?? "",
     ).filter((body) => body.trim());
-    expect(inline.length).toBeGreaterThan(0);
     for (const body of inline) {
       const hash = createHash("sha256").update(body).digest("base64");
       expect(scriptSrc).toContain(`'sha256-${hash}'`);

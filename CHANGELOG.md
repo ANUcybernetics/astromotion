@@ -20,12 +20,24 @@ Without it Chrome paginated a slide's flex layout as if it could run onto a
 second page and clipped the lines it moved there, so the last item of a list in
 a `split` column could be missing from a `--notes` PDF.
 
-### One set of Chrome variables
+### The slides PDF is printed by Chrome
 
-`astromotion-pdf` documents `ASTROMOTION_CHROME_PATH` and
-`ASTROMOTION_CHROME_ARGS`, as `astromotion-check` does, and names them in its
-error when no browser is found. `DECKTAPE_CHROME_PATH` and
-`DECKTAPE_CHROME_ARGS` still work.
+**Breaking:** `astromotion-pdf --slides` (the default mode) prints Reveal's
+`?print-pdf` view with headless Chrome through puppeteer-core, as `--notes` and
+`--handout` do, in place of decktape. Every mode needs `puppeteer-core` (the
+optional peer, `>=25`) and a local Chrome or Chromium, and the command checks
+for both before it builds. The CLI flags and output paths are unchanged; the
+deck still gets a page per fragment step. Nothing is downloaded at run time, and
+a 62-page deck exports in 75 seconds rather than 5 minutes.
+
+- `DECKTAPE_CHROME_PATH` and `DECKTAPE_CHROME_ARGS` are gone: set
+  `ASTROMOTION_CHROME_PATH` and `ASTROMOTION_CHROME_ARGS`, which
+  `astromotion-check` reads too. `DECKTAPE_MAX_SLIDES` and `DECKTAPE_VERSION`
+  are gone with decktape.
+- `?astromotion-export` still sets `data-astromotion-export` on `<html>`, and
+  leaves `setInterval` running: a live widget prints as it stands when the page
+  is printed. The deck `<head>` has no inline script.
+- The PDF has no Reveal progress bar along the bottom of each page.
 
 ### Two unused video exports are gone
 

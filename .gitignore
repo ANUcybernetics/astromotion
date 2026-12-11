@@ -9,6 +9,11 @@ test/fixtures/base-path-site/dist-*/
 test/fixtures/dev-site/.astro/
 test/fixtures/dev-site/src/decks/partial.mdx
 
+# Written and cleaned up by the bins' server and PDF tests
+test/fixtures/server-site/.astro/
+test/fixtures/pdf-site/.astro/
+test/fixtures/pdf-site/dist/
+
 # Include .claude/skills in the repo (global gitignore excludes .claude/*)
 !.claude/
 !.claude/skills/

@@ -27,3 +27,9 @@ export function speakerViewScript(): string {
   if (!script) throw new Error("astromotion: reveal.js speaker view has no inline <script>");
   return script;
 }
+
+/** CSP source expression (`'sha256-…'` without the quotes) for an inline script body. */
+export async function scriptHash(body: string): Promise<`sha256-${string}`> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  return `sha256-${btoa(String.fromCodePoint(...new Uint8Array(digest)))}`;
+}
