@@ -5,7 +5,13 @@ import { assertNoRetiredFlags } from "../src/meta.ts";
 
 interface DeckModule {
   default: any;
-  frontmatter: { title?: string; description?: string; image?: string; [key: string]: any };
+  frontmatter: {
+    title?: string;
+    description?: string;
+    image?: string;
+    imageAlt?: string;
+    [key: string]: any;
+  };
 }
 
 export async function getStaticPaths() {
@@ -38,6 +44,7 @@ const { Content, frontmatter } = Astro.props;
   title={frontmatter.title ?? "Deck"}
   description={frontmatter.description}
   image={frontmatter.image}
+  imageAlt={frontmatter.imageAlt}
   unlisted={frontmatter.unlisted === true}
 >
   <div class="reveal" role="main">

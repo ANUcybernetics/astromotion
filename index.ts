@@ -44,6 +44,12 @@ export interface AstromotionOptions {
    */
   ogImage?: string;
   /**
+   * Alt text for `ogImage`, emitted as `og:image:alt` / `twitter:image:alt`
+   * on decks that use `ogImage`. A deck with its own `image:` takes only its
+   * own `imageAlt:`, never this one. Ignored when `ogImage` is unset.
+   */
+  ogImageAlt?: string;
+  /**
    * Path to an `.astro` component, resolved against the project root,
    * rendered at the end of every deck's `<head>`. For site-wide head content
    * the deck route can't otherwise get, such as an analytics snippet.
@@ -136,6 +142,7 @@ export function astromotion(options: AstromotionOptions = {}): AstroIntegration 
                     return (
                       `export const favicon = ${JSON.stringify(options.favicon ?? null)};\n` +
                       `export const ogImage = ${JSON.stringify(options.ogImage ?? null)};\n` +
+                      `export const ogImageAlt = ${JSON.stringify(options.ogImageAlt ?? null)};\n` +
                       `export const cspEnabled = ${cspEnabled};\n` +
                       `export const speakerViewScript = ${JSON.stringify(cspEnabled ? speakerViewScript() : "")};\n` +
                       (headPath

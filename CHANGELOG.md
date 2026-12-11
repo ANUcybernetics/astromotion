@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-11 (v0.41.2)
+
+### Alt text for a deck's social image
+
+Decks emit `og:image:alt` and `twitter:image:alt` beside `og:image` and
+`twitter:image`. The integration option `ogImageAlt` is the alt text for
+`ogImage`, and the deck frontmatter field `imageAlt` is the alt text for the
+deck's own `image`. The alt text goes with the image it describes: a deck with
+its own `image` and no `imageAlt` emits no alt tags, even when `ogImageAlt` is
+set, and a deck with no `image` uses `ogImage` with `ogImageAlt`. With no image,
+no alt tags are emitted.
+
 ## 2026-12-11 (v0.41.1)
 
 ### Register the deck plugins with `unified()`

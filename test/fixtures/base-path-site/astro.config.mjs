@@ -25,6 +25,7 @@ export default defineConfig({
     astromotion({
       favicon: process.env.FIXTURE_FAVICON || undefined,
       ogImage: process.env.FIXTURE_OG_IMAGE || undefined,
+      ogImageAlt: process.env.FIXTURE_OG_IMAGE_ALT || undefined,
       routePrefix: process.env.FIXTURE_ROUTE_PREFIX || undefined,
       head: process.env.FIXTURE_HEAD || undefined,
     }),

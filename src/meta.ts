@@ -6,6 +6,8 @@ export interface DeckFrontmatter {
   description?: string;
   author?: string;
   image?: string;
+  /** Alt text for `image`; emitted as `og:image:alt` / `twitter:image:alt`. */
+  imageAlt?: string;
   // `published: false` drops the deck from a production build; `unlisted: true`
   // builds it but marks the page noindex and pagefind-ignored, and keeps it out
   // of `deckTextEntries()`. Absent, a deck is published and listed. See the
@@ -30,7 +32,7 @@ export function assertNoRetiredFlags(data: Record<string, unknown>, where: strin
   }
 }
 
-const STRING_KEYS = ["title", "description", "author", "image"] as const;
+const STRING_KEYS = ["title", "description", "author", "image", "imageAlt"] as const;
 const BOOLEAN_KEYS = ["published", "unlisted"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {

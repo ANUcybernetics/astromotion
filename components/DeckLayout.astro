@@ -12,19 +12,26 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   /** `unlisted: true` builds the deck at its URL for anyone with the link, but
    *  keeps it out of the indexes — emits `<meta name="robots" content="noindex">`
    *  and marks the page `data-pagefind-ignore="all"` so a site search skips it. */
   unlisted?: boolean;
 }
 
-const { title, description, image, unlisted = false } = Astro.props;
+const { title, description, image, imageAlt, unlisted = false } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <DeckHead title={title} description={description} image={image} unlisted={unlisted} />
+    <DeckHead
+      title={title}
+      description={description}
+      image={image}
+      imageAlt={imageAlt}
+      unlisted={unlisted}
+    />
   </head>
   <body data-pagefind-ignore={unlisted ? "all" : undefined}>
     <slot />

@@ -60,6 +60,7 @@ their `<head>`. Two options fill it:
 astromotion({
   favicon: "/favicon.svg", // omit and no <link rel="icon"> is emitted
   ogImage: "/og-image.png", // omit and the og:/twitter: image tags are omitted
+  ogImageAlt: "The course logo on a navy background", // alt text for ogImage; optional
 });
 ```
 
@@ -67,6 +68,11 @@ Both take a path served by your site (typically from `public/`), or an absolute
 URL, and are resolved against the site's `base` --- so they stay correct on a
 site deployed under a subpath. Nothing is emitted for an option you leave unset:
 a dangling icon or social-card URL is worse than none.
+
+`ogImageAlt` is the alt text for `ogImage`. Decks that use `ogImage` emit it as
+`og:image:alt` and `twitter:image:alt`. It is ignored when `ogImage` is unset,
+and it never goes with a deck's own `image` (see
+[Deck frontmatter](#deck-frontmatter)).
 
 Anything else your site puts in every `<head>`, such as an analytics snippet,
 goes in a component named by the `head` option:
@@ -128,6 +134,7 @@ Decks support YAML frontmatter with these fields:
 title: My Talk
 description: A talk about things
 image: /og-image.png
+imageAlt: A title card reading "My Talk"
 published: false
 unlisted: true
 ---
@@ -138,6 +145,12 @@ defaults to "Slide deck". `image` overrides the integration's `ogImage` option
 for this deck. These are used for the page `<title>` and Open Graph / Twitter
 Card meta tags; when neither `image` nor `ogImage` is set, the social-image tags
 are omitted.
+
+`imageAlt` is the alt text for `image`, emitted as `og:image:alt` and
+`twitter:image:alt`. Alt text goes with the image it describes: a deck with its
+own `image` and no `imageAlt` emits no alt tags, even when `ogImageAlt` is set,
+and a deck without an `image` uses `ogImage` with `ogImageAlt`. A deck's
+`imageAlt` without an `image` is ignored.
 
 `published` and `unlisted` are two different ways to keep a deck back, and they
 compose. Absent, a deck is published and listed. `published: false` drops the

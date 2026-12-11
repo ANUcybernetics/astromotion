@@ -6,6 +6,7 @@ import {
   cspEnabled,
   favicon,
   ogImage,
+  ogImageAlt,
   speakerViewScript,
 } from "virtual:astromotion/head";
 import { absoluteUrl, withBase } from "../src/head-urls.ts";
@@ -15,17 +16,21 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  imageAlt?: string;
   unlisted?: boolean;
 }
 
-const { title, description = "Slide deck", image, unlisted = false } = Astro.props;
+const { title, description = "Slide deck", image, imageAlt, unlisted = false } = Astro.props;
 const baseUrl = import.meta.env.BASE_URL;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 
 // A deck's own `image:` frontmatter beats the integration-wide default. With
 // neither, the social-card tags are omitted rather than pointed at a file the
 // consumer may never have created.
+// The alt text belongs to the image it was written for: a deck's own image takes
+// only its own `imageAlt:`, and the integration's `ogImageAlt` goes with `ogImage`.
 const social = image ?? ogImage;
+const socialAlt = (image ? imageAlt : ogImageAlt) || undefined;
 const socialUrl = social ? absoluteUrl(social, Astro.site, Astro.url, baseUrl) : undefined;
 const faviconHref = favicon ? withBase(favicon, baseUrl) : undefined;
 // Only claim a MIME type we can actually infer; a hardcoded image/svg+xml is
@@ -60,6 +65,7 @@ if (cspEnabled) {
     <meta property="og:image" content={socialUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    {socialAlt && <meta property="og:image:alt" content={socialAlt} />}
   </>
 )}
 
@@ -67,6 +73,7 @@ if (cspEnabled) {
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 {socialUrl && <meta name="twitter:image" content={socialUrl} />}
+{socialUrl && socialAlt && <meta name="twitter:image:alt" content={socialAlt} />}
 
 {faviconHref && <link rel="icon" type={faviconType} href={faviconHref} />}
 

@@ -82,6 +82,21 @@ function internalUrls(doc: Document): string[] {
   return [...attrUrls, ...styleUrls].filter((u) => u.startsWith("/") && !u.startsWith("//"));
 }
 
+async function deckHead(outDir: string, slug: string): Promise<Document> {
+  const html = await readFile(resolve(fixture, outDir, `decks/${slug}/index.html`), "utf8");
+  return parseHTML(html).document;
+}
+
+function socialTags(doc: Document) {
+  const content = (selector: string) => doc.querySelector(selector)?.getAttribute("content");
+  return {
+    og: content('meta[property="og:image"]'),
+    ogAlt: content('meta[property="og:image:alt"]'),
+    twitter: content('meta[name="twitter:image"]'),
+    twitterAlt: content('meta[name="twitter:image:alt"]'),
+  };
+}
+
 describe("deck head under a base path", () => {
   let configured: Document;
   let omitted: Document;
@@ -93,6 +108,7 @@ describe("deck head under a base path", () => {
     configured = await build("dist-configured", {
       FIXTURE_FAVICON: "/favicon.svg",
       FIXTURE_OG_IMAGE: "/og-image.svg",
+      FIXTURE_OG_IMAGE_ALT: "The site card",
       FIXTURE_HEAD: "src/components/DeckExtra.astro",
     });
     omitted = await build("dist-omitted");
@@ -127,6 +143,42 @@ describe("deck head under a base path", () => {
   it("qualifies og:image against the site and base", () => {
     const og = configured.querySelector('meta[property="og:image"]');
     expect(og?.getAttribute("content")).toBe(`https://example.test${BASE}/og-image.svg`);
+  });
+
+  it("pairs ogImage with ogImageAlt on a deck with no image of its own", () => {
+    expect(socialTags(configured)).toEqual({
+      og: `https://example.test${BASE}/og-image.svg`,
+      ogAlt: "The site card",
+      twitter: `https://example.test${BASE}/og-image.svg`,
+      twitterAlt: "The site card",
+    });
+  });
+
+  it("pairs a deck's image with its own imageAlt", async () => {
+    expect(socialTags(await deckHead("dist-configured", "social"))).toEqual({
+      og: `https://example.test${BASE}/deck-card.svg`,
+      ogAlt: "The deck card",
+      twitter: `https://example.test${BASE}/deck-card.svg`,
+      twitterAlt: "The deck card",
+    });
+  });
+
+  it("gives a deck's image no alt text when it has no imageAlt, even with ogImageAlt set", async () => {
+    expect(socialTags(await deckHead("dist-configured", "social-bare"))).toEqual({
+      og: `https://example.test${BASE}/deck-card.svg`,
+      ogAlt: undefined,
+      twitter: `https://example.test${BASE}/deck-card.svg`,
+      twitterAlt: undefined,
+    });
+  });
+
+  it("emits no alt text without an image", () => {
+    expect(socialTags(omitted)).toEqual({
+      og: undefined,
+      ogAlt: undefined,
+      twitter: undefined,
+      twitterAlt: undefined,
+    });
   });
 
   it("emits no favicon link when none is configured", () => {
