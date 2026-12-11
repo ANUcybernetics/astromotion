@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Consumers type-check the plugins without installing mdast types
+
+`@types/mdast` is a dependency, so a consumer's `pnpm typecheck` resolves the
+`mdast` types the shipped remark plugins import.
+
 ## 2026-11-19 (v0.39.3)
 
 ### The whiteboard leaves form fields alone

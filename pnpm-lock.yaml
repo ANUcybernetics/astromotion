@@ -14,6 +14,9 @@ importers:
       '@qrgrid/core':
         specifier: ^0.2.4
         version: 0.2.4
+      '@types/mdast':
+        specifier: ^4.0.4
+        version: 4.0.4
       linkedom:
         specifier: ^0.18.15
         version: 0.18.15
@@ -57,9 +60,6 @@ importers:
       '@e18e/eslint-plugin':
         specifier: ^0.8.1
         version: 0.8.1(eslint@10.8.0(supports-color@10.2.2))(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))
-      '@types/mdast':
-        specifier: ^4.0.4
-        version: 4.0.4
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
