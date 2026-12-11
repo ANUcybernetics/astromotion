@@ -37,13 +37,13 @@ line.
 
 The warning after a build with published source decks but no deck pages counts
 only `.deck.mdx` files, as the deck route does, and reads `published` with the
-same frontmatter parser, where it counted any `.deck.*` file.
+same frontmatter parser.
 
 ### One copy of the directive parsers
 
 The directive parsers, the slug rule and the `@include` walk each exist once, as
 plain JavaScript the bins and the integration share, so `astromotion-text` and
-the build can no longer disagree about a directive. A deep import of
+the build read every directive the same way. A deep import of
 `astromotion/src/parse-helpers.ts` or `astromotion/src/deck-slug.ts` becomes
 `.mjs`. `astromotion-check` lists decks in numeric order (week-10 after week-9).
 
@@ -56,10 +56,9 @@ first release whose `--ignore-lock` keeps the server in the foreground.
 
 ### The `shikiConfig` option is gone
 
-**Breaking:** remove `shikiConfig` from your `astromotion()` options. It applied
-only when astromotion registered `@astrojs/mdx` itself, which no site that
-registers mdx first ever hit. Deck code blocks take their highlighting from the
-site's mdx and `markdown.shikiConfig`; with no mdx of its own, a site gets
+**Breaking:** remove `shikiConfig` from your `astromotion()` options. Deck code
+blocks take their highlighting from the site's `@astrojs/mdx` and
+`markdown.shikiConfig`; a site that registers no mdx of its own gets
 `vitesse-dark`.
 
 ### The theme path resolves against the project root
