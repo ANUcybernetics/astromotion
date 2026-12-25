@@ -22,8 +22,8 @@
     "test": "vitest run",
     "lint": "oxlint && pnpm lint:css",
     "lint:fix": "oxlint --fix && pnpm lint:css:fix",
-    "lint:css": "stylelint 'theme/**/*.css' 'video/**/*.css' --allow-empty-input",
-    "lint:css:fix": "stylelint 'theme/**/*.css' 'video/**/*.css' --allow-empty-input --fix",
+    "lint:css": "stylelint 'theme/**/*.css' 'video/**/*.css' 'components/**/*.astro' --allow-empty-input",
+    "lint:css:fix": "stylelint 'theme/**/*.css' 'video/**/*.css' 'components/**/*.astro' --allow-empty-input --fix",
     "typecheck": "tsc --noEmit",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
@@ -54,6 +54,7 @@
     "eslint-plugin-unused-imports": "^4.4.1",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
+    "postcss-html": "^2.0.1",
     "puppeteer-core": "^26.1.0",
     "remark-directive": "^4.0.0",
     "stylelint": "^18.2.0",
