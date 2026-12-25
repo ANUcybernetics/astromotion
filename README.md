@@ -682,10 +682,12 @@ decks.sort((a, b) => a.slug.localeCompare(b.slug));
 <YourLayout title="Decks">
   <h1>Decks</h1>
   <ul>
-    {decks.map((deck) => <li>
-      <a href={`/decks/${deck.slug}/`}>{deck.title}</a>
-      {deck.description && <span> --- {deck.description}</span>}
-    </li>)}
+    {decks.map((deck) => (
+      <li>
+        <a href={`/decks/${deck.slug}/`}>{deck.title}</a>
+        {deck.description && <span> --- {deck.description}</span>}
+      </li>
+    ))}
   </ul>
 </YourLayout>
 ```
