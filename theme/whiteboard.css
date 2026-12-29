@@ -16,7 +16,7 @@
   --wb-chip-dot: rgb(0 0 0 / 65%);
   --wb-chip-ring: rgb(0 0 0 / 15%);
   --wb-chip-ring-active: rgb(0 0 0 / 40%);
-  --wb-hint: rgb(0 0 0 / 40%);
+  --wb-hint: rgb(0 0 0 / 65%);
 
   position: fixed;
   inset: 0;
@@ -37,7 +37,7 @@
   --wb-chip-dot: rgb(255 255 255 / 75%);
   --wb-chip-ring: rgb(255 255 255 / 20%);
   --wb-chip-ring-active: rgb(255 255 255 / 55%);
-  --wb-hint: rgb(255 255 255 / 45%);
+  --wb-hint: rgb(255 255 255 / 65%);
 
   background-color: var(--astromotion-wb-bg, #131313);
 }
