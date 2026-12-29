@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-12-29 (v0.41.3)
+
+### QR codes that more readers can read
+
+The corner patterns of a `![qr](...)` code are solid squares. They were rows of
+dots, like the rest of the code, and ZXing found 6 of 30 test images on a dark
+slide and 15 of 30 on a light one. It reads all of them now. A theme that sets
+`animation-name` on `.qr-code rect` should leave out the corners
+(`[fill="#be830e"]`), or it rounds them again.
+
+### Backgrounds reach the slide's lower edge
+
+`.slide-bg` and `.split-layout` have no margin. A theme that gives everything on
+a slide a margin, as `astro-theme-university` does, held a full-bleed picture
+24px above the edge on slides with other content.
+
+### Contrast of the whiteboard's hint and the clock
+
+The key names on the whiteboard's toolbar have a contrast of 6.6 on a light
+board (it was 2.8) and 7.2 on a dark one (4.3). The presenter clock has 5.7 over
+a white slide (1.9), with a scrim of 75% black and an opacity of 0.8.
+
 ## 2026-12-11 (v0.41.2)
 
 ### Alt text for a deck's social image
