@@ -41,6 +41,13 @@ describe("generateQrCode", () => {
     expect(result).toContain('fill="#be830e"');
   });
 
+  it("draws the finder patterns solid, so that a reader finds them", () => {
+    const corners = generateQrCode("https://example.com").match(/<rect [^>]*#be830e[^>]*>/g) ?? [];
+    // Three corners, each a ring of 24 modules around a block of 9.
+    expect(corners).toHaveLength(99);
+    for (const corner of corners) expect(corner).not.toMatch(/rx=|qr-morph/);
+  });
+
   it("uses white fill for data modules", () => {
     const result = generateQrCode("https://example.com");
     expect(result).toContain('fill="#ffffff"');

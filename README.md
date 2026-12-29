@@ -303,7 +303,8 @@ registers its own hash, so a consumer needs no hand-written `hashes` entry.
 ```
 
 Generates an SVG QR code at build time, with CSS animations on the modules (the
-little squares morph and shift colour). The animations respect
+dots morph and shift colour). The three corner patterns are solid and only shift
+colour, because readers find the code by them. The animations respect
 `prefers-reduced-motion`. The URL is displayed as a clickable link beneath the
 code.
 

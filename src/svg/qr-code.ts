@@ -26,17 +26,15 @@ export function generateQrCode(url: string): string {
       (row < 7 && col >= qr.gridSize - 7) ||
       (row >= qr.gridSize - 7 && col < 7);
 
-    const fill = isFinder ? "#be830e" : "#ffffff";
-    const colorAnim = isFinder ? "qr-color-gold" : "qr-color-light";
     const delay = stagger(i, 5);
+    const square = `<rect x="${x}" y="${y}" width="${MODULE_SIZE}" height="${MODULE_SIZE}"`;
 
-    const animation = [
-      `qr-morph ${8 + stagger(i, 4)}s cubic-bezier(0.22, 1, 0.36, 1) ${delay}s infinite`,
-      `${colorAnim} ${(isFinder ? 8 : 10) + stagger(i, 3)}s ease-in-out ${delay}s infinite`,
-    ].join(", ");
-
+    // A reader finds the code by its three corner patterns, and needs solid
+    // lines in them, so these modules don't take the round shape of the rest.
     rects.push(
-      `<rect x="${x}" y="${y}" width="${MODULE_SIZE}" height="${MODULE_SIZE}" fill="${fill}" rx="5" ry="5" style="animation: ${animation}"/>`,
+      isFinder
+        ? `${square} fill="#be830e" style="animation: qr-color-gold ${8 + stagger(i, 3)}s ease-in-out ${delay}s infinite"/>`
+        : `${square} fill="#ffffff" rx="5" ry="5" style="animation: qr-morph ${8 + stagger(i, 4)}s cubic-bezier(0.22, 1, 0.36, 1) ${delay}s infinite, qr-color-light ${10 + stagger(i, 3)}s ease-in-out ${delay}s infinite"/>`,
     );
   });
 
