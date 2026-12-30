@@ -12,10 +12,10 @@ idiosyncratic, and I don't expect anyone apart from
 
 The name is a portmanteau of Astro + [Animotion](https://animotion.pages.dev).
 Animotion (a Svelte wrapper around Reveal.js) was the original runtime, but it
-was removed in favour of using Reveal.js directly --- the Svelte runtime and
-SvelteKit shims weren't worth the cost when 98% of decks are pure markdown. The
-name stuck because renaming a package used across several projects isn't worth
-the churn.
+was removed in favour of using Reveal.js directly, because the Svelte runtime
+and SvelteKit shims weren't worth the cost when 98% of decks are pure markdown.
+The name stuck because renaming a package used across several projects isn't
+worth the churn.
 
 ## Install
 
@@ -42,19 +42,19 @@ The integration registers `@astrojs/mdx` when no other integration has already
 done so. Pass `deckRemarkPlugins` to the `unified()` processor of Astro's shared
 markdown configuration (install `@astrojs/markdown-remark` to import it), or to
 the theme option that owns that configuration; Astro exposes one processor, so
-astromotion cannot safely retrofit plugins into an MDX integration another
-integration has already registered. It also injects the `/decks/[...slug]`
-catch-all route and resolves your theme CSS. Slides are server-rendered HTML by
-default; interactive components opt in to client-side hydration per component
-via Astro's `client:*` directives.
+astromotion cannot safely add plugins to an MDX integration another integration
+has already registered. It also injects the `/decks/[...slug]` catch-all route
+and resolves your theme CSS. Slides are server-rendered HTML by default;
+interactive components opt in to client-side hydration per component via Astro's
+`client:*` directives.
 
-**Important:** deck pages must not use Astro's `<ClientRouter />` --- it
-conflicts with Reveal.js keyboard navigation.
+Deck pages must not use Astro's `<ClientRouter />`, because it conflicts with
+Reveal.js keyboard navigation.
 
 ### Head assets
 
-Deck pages are injected routes, so astromotion --- not your layout --- owns
-their `<head>`. Two options fill it:
+Deck pages are injected routes, so their `<head>` comes from astromotion and
+your layout has no part in it. These options fill it:
 
 ```js
 astromotion({
@@ -64,10 +64,11 @@ astromotion({
 });
 ```
 
-Both take a path served by your site (typically from `public/`), or an absolute
-URL, and are resolved against the site's `base` --- so they stay correct on a
-site deployed under a subpath. Nothing is emitted for an option you leave unset:
-a dangling icon or social-card URL is worse than none.
+`favicon` and `ogImage` take a path served by your site (typically from
+`public/`), or an absolute URL, and are resolved against the site's `base`, so
+they stay correct on a site deployed under a subpath. Nothing is emitted for an
+option you leave unset, because a dangling icon or social-card URL is worse than
+none.
 
 `ogImageAlt` is the alt text for `ogImage`. Decks that use `ogImage` emit it as
 `og:image:alt` and `twitter:image:alt`. It is ignored when `ogImage` is unset,
@@ -113,9 +114,9 @@ src/decks/
     photo.jpg
 ```
 
-Top-level files use the filename stem as the slug. Subdirectories also work ---
-a file named `slides.deck.mdx` maps to the folder root URL, and other names
-become sub-paths:
+Top-level files use the filename stem as the slug. Subdirectories also work. A
+file named `slides.deck.mdx` maps to the folder root URL, and other names become
+sub-paths:
 
 ```
 src/decks/
@@ -151,24 +152,24 @@ and a deck without an `image` uses `ogImage` with `ogImageAlt`. A deck's
 `imageAlt` without an `image` is ignored.
 
 `published` and `unlisted` are two different ways to keep a deck back, and they
-compose. Absent, a deck is published and listed. `published: false` drops the
-deck from a production build entirely --- no route, no HTML, nothing to
-index --- while the dev server still serves it, so it is the flag for a deck
-still being written. `unlisted: true` keeps the deck in the build at its own
-URL, and takes it out of the indexes instead: the page emits
+can be combined. A deck with neither field is published and listed.
+`published: false` drops the deck from a production build entirely (no route, no
+HTML, nothing to index), while the dev server still serves it, so it is the flag
+for a deck still being written. `unlisted: true` keeps the deck in the build at
+its own URL, and takes it out of the indexes instead: the page emits
 `<meta name="robots" content="noindex">` and carries
 `data-pagefind-ignore="all"`, and `deckTextEntries()` skips it, so a link works
 for whoever holds it while search engines, the site's own search and its text
-index all pass it by. A deck a consumer lists somewhere --- a grid, a content
-collection --- needs that listing to honour the flag too; astromotion only owns
-the page. The parsed frontmatter type, `DeckFrontmatter` from
+index all pass it by. If a consumer lists a deck somewhere (a grid, a content
+collection), that listing needs to check the flag too, because astromotion only
+controls the page. The parsed frontmatter type, `DeckFrontmatter` from
 `astromotion/src/meta.ts`, carries both flags.
 
 The spelling is shared with the wider family (`astro-theme-university` and
 `astro-course-university` read `unlisted: true` on every content collection), so
 one word means one thing across a site. The retired `listed: false` fails the
-build rather than being ignored: a flag nobody reads would put the deck back
-into every index without a word.
+build, because a flag nobody reads would put the deck back into every index
+without any sign that it had.
 
 ### Slide syntax
 
@@ -216,28 +217,28 @@ syntax:
 - `{/* _class: name */}` --- set a CSS class on the enclosing slide (e.g.
   `impact`, `banner`, `quote`, `centered`, or any custom class your theme
   defines)
-- `{/* _if: name */}` --- gate the slide on a URL query param: it is removed
-  before Reveal.js initialises unless the deck URL carries `?name`, so slide
-  numbers and `#/` hashes count only the slides that survive
+- `{/* _if: name */}` --- gate the slide on a URL query param. The slide is
+  removed before Reveal.js initialises unless the deck URL carries `?name`, so
+  slide numbers and `#/` hashes count only the slides that survive
 - `{/* _id: name */}` --- put an `id` on the slide so Reveal.js can address it
-  by name: a link to `#/name` (from anywhere in the deck, or from outside it)
+  by name. A link to `#/name` (from anywhere in the deck, or from outside it)
   navigates to that slide, and the URL shows `#/name` rather than a slide number
-  while it's on screen --- handy for a running-order or index slide whose
+  while it's on screen. This is handy for a running-order or index slide whose
   entries jump to their sections
 - `{/* _animate */}` --- flag the slide for Reveal.js
   [auto-animate](https://revealjs.com/auto-animate/): adjacent slides that both
   carry `_animate` smoothly tween matching elements (matched by `data-id`, or by
   text for headings/paragraphs) from one slide to the next. Use
-  `{/* _animate: id */}` to scope independent sequences --- only slides whose
-  ids match animate across their shared boundary.
+  `{/* _animate: id */}` to scope independent sequences. Only slides whose ids
+  match animate across their shared boundary.
 - `{/* @include ./path.mdx */}` --- inline slides from another `.mdx` file (see
   Include directives below)
 
-Every directive is a **single-line** comment. Prose about a slide --- speaker
-notes, and notes to whoever edits the deck next --- goes in a fence instead (see
-below), because a multi-line `{/* … */}` comment does not survive a formatter:
-prettier's markdown printer escapes the `*` inside one, and astromotion rejects
-them for that reason.
+Every directive is a single-line comment. Prose about a slide (speaker notes,
+and notes to whoever edits the deck next) goes in a fence instead (see below),
+because a multi-line `{/* … */}` comment does not survive a formatter.
+Prettier's markdown printer escapes the `*` inside one, so astromotion rejects
+multi-line comments.
 
 ### Speaker notes and authoring comments
 
@@ -266,9 +267,9 @@ Why this slide is the way it is, for whoever edits the deck next.
 - ` ```comment ` --- authoring comments: stripped from the deck entirely, and
   surfaced again by `astromotion-text --comments`.
 
-Fences rather than comments because no formatter reflows fence contents, at any
-`proseWrap` setting --- so notes come back byte-identical from `pnpm format`,
-and the deck stays valid MDX.
+These are fences because no formatter reflows fence contents at any `proseWrap`
+setting. `pnpm format` leaves your notes exactly as you wrote them, and the deck
+stays valid MDX.
 
 ### Background images
 
@@ -287,8 +288,8 @@ deployments.
 
 The build copies media under `src/decks/` (images, video, audio, captions, PDFs
 and fonts) into the output verbatim, so a deck can link to it by URL. Nothing
-else there is published: partials, components, scripts and data files stay build
-input.
+else there is published, so partials, components, scripts and data files are
+only used as input to the build.
 
 Deck pages work under a site's `security.csp`. Astro hashes the scripts it
 bundles, and the one inline script astromotion adds to the deck `<head>`
@@ -317,7 +318,7 @@ Inline slides from another `.mdx` file:
 Paths are relative to the file that has the directive, so a partial can include
 others that sit beside it. A path that doesn't start with `./`, `../` or `/`
 names a file in a package, such as `astro-theme-anu/partials/anu-logo.mdx`.
-Included content participates in slide splitting --- thematic breaks inside the
+Included content participates in slide splitting, so thematic breaks inside the
 included file create new slides. Only `.mdx` files are supported; rename any
 `.md` partials to `.mdx` first. This is handy for sharing common slides
 (acknowledgements, logos, boilerplate) across multiple decks.
@@ -399,10 +400,10 @@ If your Astro site and your slide decks share a visual identity, extract the
 common CSS custom properties into a shared file (e.g. `src/styles/common.css`)
 and `@import` it from both your site's global stylesheet and your deck theme.
 
-Keep context-specific things separate --- the website and decks have
-fundamentally different rendering models (responsive layout vs a fixed 1280×720
-viewport scaled to fill the screen), so root font size, layout tokens, and
-Reveal.js `--r-*` variables should stay in their respective files.
+Keep context-specific things separate. The website and decks render differently
+(a responsive layout versus a fixed 1280×720 viewport scaled to fill the
+screen), so root font size, layout tokens, and Reveal.js `--r-*` variables
+should stay in their respective files.
 
 ### Font loading
 
@@ -439,27 +440,27 @@ Use `routePrefix` when only the public mount point differs. If you set
 `pages/[...slug].astro` in this package for the reference implementation.
 
 After a production build, astromotion checks every generated Reveal deck for the
-wrapper, slide, background, split-layout, highlighted-code and QR structures its
-renderer promises. A site with published source decks but no built deck pages
-gets a warning instead of silently reporting that zero decks passed. Set
-`checkStructure: false` only when another build integration owns an equivalent
+wrapper, slide, background, split-layout, highlighted-code and QR structures
+that its renderer should produce. A site with published source decks but no
+built deck pages gets a warning rather than a report that zero decks passed. Set
+`checkStructure: false` only when another build integration runs an equivalent
 check.
 
 ## Reveal.js configuration
 
 The integration configures Reveal.js with these options:
 
-- **1280×720** slide dimensions, no margin
-- **linear navigation** (no 2D grid) with no on-screen controls
-- **hash-based URLs** with 1-based indexing (`#/1`, `#/2`, etc.)
-- **no transitions** between slides
-- **CSS grid display** with centering (so `place-content: center` works in your
+- 1280×720 slide dimensions, no margin
+- linear navigation (no 2D grid) with no on-screen controls
+- hash-based URLs with 1-based indexing (`#/1`, `#/2`, etc.)
+- no transitions between slides
+- CSS grid display with centering (so `place-content: center` works in your
   theme CSS)
-- **`viewDistance: 10`** for preloading nearby slides
+- `viewDistance: 10` for preloading nearby slides
 
-These aren't currently configurable by the consumer --- they're hardcoded in the
-catch-all route. If you need different settings, set `injectRoutes: false` and
-write your own route.
+These are hardcoded in the catch-all route, so you can't currently configure
+them. If you need different settings, set `injectRoutes: false` and write your
+own route.
 
 ## Keyboard help
 
@@ -471,7 +472,7 @@ that **?** lists the rest. Any key, any click, or twelve seconds dismisses it;
 because it isn't a real modal, the arrow key that dismisses it also advances the
 slide.
 
-That "first time" is per tab, not per browser: the flag lives in
+That "first time" is per tab, not per browser. The flag lives in
 `sessionStorage` keyed by the deck's path, so a reload doesn't re-show the card,
 a second deck opened in the same tab gets its own showing, and a fresh tab is
 treated as a fresh viewer. The speaker-notes view, the `?print-pdf` export view,
@@ -500,12 +501,13 @@ Pressing the other key crosses over without losing either drawing, and
 variable-width ink: real pressure when drawing with a stylus, and pressure
 simulated from drawing speed with a mouse or trackpad.
 
-The pen claims only the keys it needs --- the leading **digit keys** switch pen
-colour and the next three pick the brush: fine, broad or laser (with the default
-four-colour palette that's **1–4** for colour, **5–6** for size and **7** for
-the laser, or click the toolbar buttons), plus **Z** to undo, **C** to clear and
-**D** to save. Everything else belongs to the deck, so you can keep navigating
-with the board up, and **F**, **S** and **B** still work.
+The pen uses only a few keys. The first digit keys switch pen colour and the
+next three pick the brush: fine, broad or laser (with the default four-colour
+palette that's **1–4** for colour, **5–6** for size and **7** for the laser, or
+click the toolbar buttons), plus **Z** or **U** to undo, **C**, **Backspace** or
+**Delete** to clear, and **D** to save. Everything else belongs to the deck, so
+you can keep navigating with the board up, and **F**, **S** and **B** still
+work.
 
 None of these keys reach the pen while you're typing in a form field on a slide,
 so a deck that collects input can still take a **w**.
@@ -513,18 +515,18 @@ so a deck that collects input can still take a **w**.
 The laser draws fine strokes in the current colour that fade on their own: they
 hold for a moment after you lift the pen, then all of them fade together, so a
 circle followed by an arrow goes as one gesture. Laser marks never join the
-drawing --- undo skips them, a save leaves them out, and changing slide or
-surface takes them away.
+drawing. Undo skips them, a save leaves them out, and changing slide or surface
+removes them.
 
-The two surfaces remember their ink differently, because they're used
-differently. The board keeps one shared drawing until **C** clears it, so you
-can flip back to the slides and return to it. Annotations belong to a slide:
-navigate away and back and yours is still there, but closing the layer discards
-the lot. Ink is positioned against the window rather than the slide, so resizing
-mid-scribble moves it out of place --- fine for something that lives about as
-long as the point being made, and the reason annotations aren't meant to be
-kept. It's all in memory only: a reload discards it, and `?print-pdf` renders no
-ink.
+The two surfaces remember their ink differently. The board keeps one shared
+drawing until **C** clears it, so you can flip back to the slides and return to
+it. Each slide has its own annotations. If you navigate away and back, yours are
+still there, but closing the layer discards the lot. Ink is positioned against
+the window rather than the slide, so resizing mid-scribble moves it out of
+place. That's fine for an annotation that only needs to last as long as the
+point being made, and it's why annotations aren't meant to be kept. All ink is
+held in memory only, so a reload discards it, and `?print-pdf` renders none of
+it.
 
 **D** saves what's on screen. From the board that's the board itself, composited
 onto its surface colour and background image, as
@@ -532,42 +534,41 @@ onto its surface colour and background image, as
 ink over it, as `annotation-3-1-20260703-152410.png` (the numbers are the
 slide's, one-based, matching the deck's own `#/` hash). That one goes through
 the browser's screen-capture picker, because nothing else reproduces a slide
-faithfully --- so expect a share prompt on the first save, once per opened layer
-rather than once per save, and choose this tab. Cancel it, or use a browser
+faithfully. Expect a share prompt on the first save (once per opened layer
+rather than once per save) and choose this tab. Cancel it, or use a browser
 without the API, and the ink alone is saved on a transparent background.
 
 Consuming themes can restyle the board via four CSS custom properties:
 
-- `--astromotion-wb-mode` --- `light` (the default) or `dark`. It picks which
-  way round the board runs: a pale surface with near-black as the opening pen
-  colour, or a near-black surface with pale ink. The mode also flips the toolbar
-  chrome, so the swatches stay legible either way.
+- `--astromotion-wb-mode` --- `light` (the default) or `dark`. It chooses
+  between a pale surface with near-black as the opening pen colour and a
+  near-black surface with pale ink. The mode also flips the toolbar chrome, so
+  the swatches stay legible either way.
 - `--astromotion-wb-bg` --- the board surface colour, overriding the mode's
   default (`#fcfcf9` light, `#131313` dark).
 - `--astromotion-wb-bg-image` --- an image printed over that surface, sized like
-  a `cover` background. It's the caller's job to supply artwork that suits the
-  mode: a mostly-dark image for a dark board, a mostly-pale one for a light
-  board. The image is composited into the saved PNG too, so a downloaded board
-  looks like the one on screen (a cross-origin image needs CORS headers, or it
-  is skipped and the export falls back to the surface colour). Use it for a URL
-  that needs no bundler resolution --- a `public/` path, an absolute URL, a data
-  URI; for an asset sitting beside your theme file, set `background-image`
-  directly (see below).
+  a `cover` background. You need to supply artwork that suits the mode: a
+  mostly-dark image for a dark board, a mostly-pale one for a light board. The
+  image is composited into the saved PNG too, so a downloaded board looks like
+  the one on screen (a cross-origin image needs CORS headers, or it is skipped
+  and the export falls back to the surface colour). Use it for a URL that needs
+  no bundler resolution (a `public/` path, an absolute URL or a data URI). For
+  an asset sitting beside your theme file, set `background-image` directly (see
+  below).
 - `--astromotion-wb-inks` --- a comma-separated colour list defining the pen
   palette, any length from one to six inks (the digit keys, minus the three the
-  brushes claim), replacing the mode's built-in four-colour palette entirely.
-  Any CSS colour syntax works, including `var()` references and legacy
-  comma-form `rgb()`.
+  brushes use), replacing the mode's built-in four-colour palette entirely. Any
+  CSS colour syntax works, including `var()` references and legacy comma-form
+  `rgb()`.
 
 All but the last describe the board. The annotation surface is transparent by
 definition, so it ignores the surface colour and image, takes the same ink
-palette, and switches its toolbar to the dark chrome whatever the board's
-mode --- it has to read against slide artwork rather than a surface the theme
-chose.
+palette, and switches its toolbar to the dark chrome whatever the board's mode,
+because it has to be legible against whatever artwork is on the slide.
 
-Note that the mode only chooses the _defaults_: if your theme sets its own inks,
-switching to `dark` won't recolour them, so set a pale first ink to match. For
-example, ANU-flavoured inks on a light board:
+The mode only chooses the _defaults_: if your theme sets its own inks, switching
+to `dark` won't recolour them, so set a pale first ink to match. For example,
+ANU-flavoured inks on a light board:
 
 ```css
 :root {
@@ -581,8 +582,8 @@ and the same palette on a dark board carrying a bundled background image. The
 image is set as a plain rule on `.astromotion-whiteboard` rather than through
 the custom property, because a relative `url()` inside a custom property
 resolves against wherever the `var()` is _used_ (astromotion's own CSS), not
-where it's declared --- lightningcss rejects it outright as ambiguous. Declared
-this way your bundler hashes and base-prefixes it like any other asset:
+where it's declared. lightningcss rejects it as ambiguous. Declared this way,
+your bundler hashes and base-prefixes it like any other asset:
 
 ```css
 :root {
@@ -601,10 +602,9 @@ this way your bundler hashes and base-prefixes it like any other asset:
 Press **T** while presenting to show a small 24-hour clock (`HH:MM`) in the
 bottom-right corner, and **T** again to hide it (it's listed on Reveal's help
 overlay, press **?**). It's for the presenter's own glance at the time when
-Reveal's speaker view isn't on a second screen, so it's deliberately quiet ---
-white on a translucent scrim, at a fixed size outside the scaled slide
-canvas --- and it starts hidden, so a deck read on the web or exported to PDF
-never shows one.
+Reveal's speaker view isn't on a second screen. It's white on a translucent
+scrim, at a fixed size outside the scaled slide canvas, and it starts hidden, so
+a deck read on the web or exported to PDF never shows one.
 
 Consuming themes can restyle it via CSS custom properties:
 `--astromotion-clock-bg`, `--astromotion-clock-color`,
@@ -715,8 +715,8 @@ argument names only one file:
 npx astromotion-pdf my-talk --slides=deck.pdf --notes=guide.pdf
 ```
 
-The build is the only thing the modes share --- each still prints and compresses
-on its own. Naming no mode at all means `--slides`.
+Each mode still prints and compresses on its own. Naming no mode at all means
+`--slides`.
 
 It needs the optional [puppeteer-core](https://pptr.dev) peer dependency
 (`pnpm add -D puppeteer-core`) and a local Chrome or Chromium, and checks for
@@ -739,7 +739,7 @@ Options:
   and says so, and with an older one it stops before building.
 - `--slides` --- the projection deck, a page per fragment step, as the deck
   steps through its builds when projected. This is what you get when no mode is
-  named, so it only needs saying to ask for the deck alongside another mode.
+  named, so you only need the flag to ask for the deck alongside another mode.
 - `--notes` --- export a presenter guide: each slide followed by a page of its
   speaker notes (default output `<slug>-notes.pdf`), from Reveal's
   `?print-pdf&showNotes=separate-page` view.
@@ -747,15 +747,16 @@ Options:
   `<slug>-handout.pdf`): the same slides and notes imposed three rows to a
   landscape A4 page, each slide thumbnail beside its own notes. One row per
   slide, with any fragment build shown complete, and the notes set as live text
-  rather than a scaled image --- a row whose notes run past its height clips
-  rather than reflowing the page. The layout is `html.astromotion-handout` in
+  rather than a scaled image. A row whose notes run past its height is clipped,
+  and the page doesn't reflow. The layout is `html.astromotion-handout` in
   `theme/print.css`, so a consuming theme can retune the row geometry
   (`--astromotion-handout-slide-width`, `--astromotion-handout-row-height`, and
   the gutter and gap beside them).
 
 Every mode flag also accepts its own output path in the `--notes=guide.pdf`
 form. A run that names one mode may use the positional path instead; a run that
-names several must give each mode its own, and says so rather than guessing.
+names several must give each mode its own, and exits with an error if it
+doesn't.
 
 Environment variables:
 
@@ -776,8 +777,8 @@ choose.
 Compression runs Ghostscript's `pdfwrite` with the `/ebook` preset (images
 downsampled to 150 ppi and re-encoded as JPEG) and the colour strategy set
 explicitly to `RGB`, so Chrome's sRGB-tagged images come out as plain DeviceRGB,
-which every renderer draws the same. The details, and the settings not to reach
-for, are in `src/pdf-compress.mjs`.
+which every renderer draws the same. The details, and the settings to avoid, are
+in `src/pdf-compress.mjs`.
 
 Pin Ghostscript in your project's `mise.toml` so every machine compresses with
 the same one:
@@ -788,28 +789,30 @@ the same one:
 ```
 
 Anything from 10.07 works (Homebrew's is current); older versions (Ubuntu 24.04
-ships 10.02) drop translucent overlays, so the export refuses them. If
-compression makes a file more than 4 KB larger, Ghostscript has rasterised the
-pages rather than compressing them, and the export stops with the raw capture
-kept beside the output for inspection. A deck of a few KB can grow by less than
-that, and the export then uses the raw capture.
+ships 10.02) drop translucent overlays, so the export stops with an error when
+it finds one of those versions. If compression makes a file more than 4 KB
+larger, Ghostscript has rasterised the pages rather than compressing them, and
+the export stops with the raw capture kept beside the output for inspection. A
+deck of a few KB can grow by less than that, and the export then uses the raw
+capture.
 
 ### Translucent overlays
 
 Draw an overlay that ends up in a PDF --- the `hero` scrim that darkens a
 full-bleed background so the title stays legible is the usual one --- as
-constant alpha (`rgb(0 0 0 / 50%)`, `opacity`) or as an **image with an alpha
-channel**, stretched over the slide. Those are the transparency primitives every
-PDF renderer agrees on.
+constant alpha (`rgb(0 0 0 / 50%)`, `opacity`) or as an image with an alpha
+channel, stretched over the slide. Every PDF renderer draws both of these the
+same way.
 
-A gradient whose alpha varies is the one to keep off the page. Chrome writes it
+Keep gradients with varying alpha out of the PDF. Chrome writes such a gradient
 as a shading behind a luminosity soft mask, which PDFium (Chrome's own PDF
-viewer), pdf.js and iOS Safari mishandle. It is fine on screen, so switch it for
-the export: `?astromotion-export` sets `data-astromotion-export` on `<html>`
-(see below), and the print views also match `@media print`.
-astro-theme-university's scrim does exactly this, a CSS gradient on screen and a
-1x256 alpha ramp under either selector. Avoid `mix-blend-mode` for overlays too:
-macOS Quartz (Preview, Safari, Quick Look) misdraws it.
+viewer), pdf.js and iOS Safari mishandle. These gradients are fine on screen, so
+swap them out in the export: `?astromotion-export` sets
+`data-astromotion-export` on `<html>` (see below), and the print views also
+match `@media print`. astro-theme-university's scrim does this, with a CSS
+gradient on screen and a 1x256 alpha ramp under either selector. Avoid
+`mix-blend-mode` for overlays too, because macOS Quartz (Preview, Safari, Quick
+Look) misdraws it.
 
 ### Export mode
 
@@ -849,9 +852,8 @@ with a one-line marker so an image-only slide doesn't print blank:
 | `{/* a note to self */}`     | `> **comment:** …`               |
 
 Dropped entirely: `import` statements and the presentation-only directives
-(`_class`, `_id`, `_if`, `_animate`). A directive astromotion doesn't
-recognise --- one your own remark plugin handles --- survives as a comment
-rather than being silently swallowed.
+(`_class`, `_id`, `_if`, `_animate`). A directive astromotion doesn't recognise
+(one your own remark plugin handles) is kept as a comment.
 
 Options:
 
@@ -872,7 +874,7 @@ const md = deckToMarkdown("src/decks/week-3.deck.mdx", { comments: false });
 ### Decks in a text index
 
 `deckTextEntries()` pairs that text with the URL each deck builds at, for a site
-generator putting the decks into an index of its own --- an `llms.txt`, say. It
+generator putting the decks into an index of its own, such as an `llms.txt`. It
 reads every published, listed deck under `src/decks`:
 
 ```js
@@ -884,31 +886,30 @@ const entries = await deckTextEntries();
 ```
 
 Called with no arguments inside a build hook, it uses the project root and
-`routePrefix` the integration resolved during `astro:config:setup` --- so it
-returns the right URLs whether the integration was registered by you or by a
-theme, with the prefix declared in one place only. `{ root, routePrefix }`
-override both for use outside a build, and `{ text }` forwards options to
-`deckToMarkdown`.
+`routePrefix` the integration resolved during `astro:config:setup`. It returns
+the right URLs whether the integration was registered by you or by a theme, and
+you only declare the prefix in one place. `{ root, routePrefix }` override both
+for use outside a build, and `{ text }` forwards options to `deckToMarkdown`.
 
-Three differences from the CLI's defaults, all because the output is destined
-for publication rather than a printout: authoring comments are dropped (they're
-stripped from the built HTML, so an index carrying them would publish something
-the site itself doesn't), placeholders are `"content"` (an image keeps its alt
-text and a QR code its URL, but backgrounds and widgets leave no marker, and a
-slide that held nothing else leaves no separator), and the title is left off the
-body, since it travels as a field on the entry. Pass `text: { comments: true }`,
+The defaults differ from the CLI's in three ways, because this output is going
+to be published. Authoring comments are dropped. They're stripped from the built
+HTML, so an index that included them would publish something the site itself
+doesn't. Placeholders are `"content"`: an image keeps its alt text and a QR code
+its URL, but backgrounds and widgets leave no marker, and a slide that held
+nothing else leaves no separator. The title is left off the body, since it is a
+field on the entry. Pass `text: { comments: true }`,
 `text: { placeholders: true }` or `text: { title: true }` to get them back.
 
 Decks marked `published: false` are skipped, since no route is built for them
 and the entry would point at a 404; `unlisted: true` decks are skipped too,
-being decks their author kept out of every index.
+because their author has kept them out of every index.
 
 ## Overflow check
 
-A Reveal deck scales a fixed 1280x720 canvas, so "too much for one slide" is a
-layout fact rather than a matter of taste --- but it is invisible until you
-present it. `astromotion-check` walks every slide of every deck in headless
-Chrome and reports what does not fit:
+A Reveal deck scales a fixed 1280x720 canvas, so you can measure whether there's
+too much on a slide, but you might not see the problem until you present it.
+`astromotion-check` walks every slide of every deck in headless Chrome and
+reports what does not fit:
 
 ```sh
 npx astromotion-check                          # every deck under src/decks
@@ -922,37 +923,38 @@ npx astromotion-check week-3 --prefix=/lectures
   week-3 slide 9 "Wiring it up" — clipped: pre.astro-code hides 72px of its content below the visible box
 ```
 
-Three rules, because a deck overflows in three visibly different ways:
+There are three rules, one for each way a deck overflows:
 
 - **`overflow`** --- a text element's box extends past the slide's content area,
-  into the gutter the theme pads the slide with. Loud: the last line runs into
-  the margin, under the footer, or off the bottom edge. The gutter is the
-  measure rather than the canvas edge because a slide whose last line sits in
-  the padding is already too full --- and on a split slide that is where a
-  scrollbar would appear, not 64px later at the edge of the canvas.
+  into the gutter the theme pads the slide with. This one is easy to see,
+  because the last line runs into the margin, under the footer, or off the
+  bottom edge. The check measures against the gutter rather than the canvas edge
+  because a slide whose last line sits in the padding is already too full. On a
+  split slide, that is also where a scrollbar would appear, 64px before the edge
+  of the canvas.
 - **`clipped`** --- an element whose overflow is not `visible` is hiding part of
-  its own content. This is the quiet one. A code block inside a split panel is a
-  flex item, and a flex item with a non-visible overflow has an automatic
-  minimum size of zero, so on a full slide it is silently squashed and the last
-  command simply is not on screen. Nothing about the rendered slide says so.
+  its own content. This one is easy to miss. A code block inside a split panel
+  is a flex item, and a flex item with a non-visible overflow has an automatic
+  minimum size of zero, so on a full slide it is squashed and the last command
+  is not on screen, with nothing on the slide to show that it's missing.
 - **`scrollbar`** --- a scroll container (`overflow: auto` or `scroll`) whose
   scrollable area is larger than its box, so the browser draws a scrollbar on
   the slide even though every child is inside the visible box. Scrollable
   overflow counts the last child's trailing margin and the container's own end
   padding, so a column whose content merely reaches the gutter still scrolls by
   margin plus padding. Astromotion's own split column is not a scroll container
-  for exactly this reason; the rule is there for a theme that adds one.
+  for this reason. The rule is there for a theme that adds one.
 
 Backgrounds, split-image panels and decorative art bleed off the canvas by
 design, so only text-bearing elements are measured for `overflow`. Entrance
 animations are jumped to their end state before a slide is measured, so a title
 that fades up from below is measured where it settles.
 
-It runs against `astro dev` rather than a production build, deliberately: a deck
-with `published: false` is absent from a production build, and those are exactly
-the decks still being written. It exits non-zero on any violation, so it can
-gate a release --- but because it needs a browser and a dev server it is a
-deliberate command, not part of `astro build`.
+It runs against `astro dev` rather than a production build, because a deck with
+`published: false` is absent from a production build, and those are the decks
+still being written. It exits non-zero on any violation, so it can gate a
+release. It needs a browser and a dev server, so you run it yourself and it
+isn't part of `astro build`.
 
 Options:
 
@@ -967,13 +969,14 @@ Options:
 It needs [`puppeteer-core`](https://pptr.dev/) (an optional peer dependency:
 `pnpm add -D puppeteer-core`) and a local Chrome or Chromium.
 `ASTROMOTION_CHROME_PATH` overrides browser discovery and
-`ASTROMOTION_CHROME_ARGS` passes flags --- on Linux distributions that restrict
+`ASTROMOTION_CHROME_ARGS` passes flags. On Linux distributions that restrict
 unprivileged user namespaces you will need
 `ASTROMOTION_CHROME_ARGS=--no-sandbox`.
 
 Slides gated behind `_if:` are checked in their default state only, since the
-conditional slides are removed from the DOM before Reveal reads it; a deck whose
-`?presenters` view differs needs its own run against that URL.
+conditional slides are removed from the DOM before Reveal reads it. The check
+can't load a deck with a query such as `?presenters`, so look at those slides
+yourself.
 
 ## Exports
 
@@ -990,7 +993,7 @@ The package exports:
   `{ url, title, description, body }`, for a site generator building a text
   index of the decks
 - **`deckSlugFromPath(path)`** and **`DECKS_DIR`** --- the deck-path-to-route
-  mapping the injected route uses, for anything that needs to agree with it
+  mapping the injected route uses, for anything else that needs it
 - **`astromotion/video/motion.js`** --- a Web Animations motion engine for HTML
   video compositions rendered frame by frame, with a Canvas 2D layer
   (`video/canvas.js`); see `video/README.md`
