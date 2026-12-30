@@ -3,8 +3,8 @@
 Astro integration for markdown-authored slide decks powered by Reveal.js.
 Consumed as a package by Astro sites --- not a standalone app.
 
-The README is the reference for deck-authoring syntax and consumer options; keep
-it in step when you change a plugin or an option.
+`docs/` is the reference for deck-authoring syntax and consumer options, and the
+README summarises it; keep them in step when you change a plugin or an option.
 
 ## Commands
 

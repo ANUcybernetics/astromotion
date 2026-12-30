@@ -10,8 +10,8 @@ export interface DeckFrontmatter {
   imageAlt?: string;
   // `published: false` drops the deck from a production build; `unlisted: true`
   // builds it but marks the page noindex and pagefind-ignored, and keeps it out
-  // of `deckTextEntries()`. Absent, a deck is published and listed. See the
-  // README.
+  // of `deckTextEntries()`. Absent, a deck is published and listed. See
+  // docs/writing-slides.md.
   published?: boolean;
   unlisted?: boolean;
 }
