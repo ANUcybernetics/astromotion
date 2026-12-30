@@ -119,12 +119,6 @@
       font-family: var(--r-code-font);
     }
 
-    :is(.shiki, .shiki span) {
-      color: var(--shiki-dark);
-      font-style: var(--shiki-dark-font-style);
-      font-weight: var(--shiki-dark-font-weight);
-    }
-
     &:has(.slide-bg) > :not(.slide-bg) {
       position: relative;
       z-index: 1;
