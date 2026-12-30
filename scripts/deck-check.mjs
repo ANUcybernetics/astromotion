@@ -28,8 +28,8 @@
 //                            (needed in containers and some Linux setups)
 //
 // Slides gated behind `_if:` are checked in their default state only: the
-// conditional slides are removed from the DOM before Reveal reads it, so a
-// deck whose `?presenters` view differs needs its own run against that URL.
+// conditional slides are removed from the DOM before Reveal reads it. There's no
+// way to load a deck with a query such as `?presenters`.
 //
 // Exits 1 if any slide has a violation, so it can gate a release --- but it
 // needs a browser and a dev server, so it is a deliberate command rather than
