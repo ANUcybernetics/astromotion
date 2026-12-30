@@ -84,12 +84,12 @@ export function checkDeckHtml(html: string, page: string): DeckViolation[] {
       }
     }
 
-    for (const pre of section.querySelectorAll("pre.shiki")) {
+    for (const pre of section.querySelectorAll("pre.astro-code")) {
       if (!pre.querySelector("code")) {
         violations.push({
           page,
           rule: "shiki-missing-code",
-          detail: `${slideLabel}: <pre class="shiki"> has no <code> child`,
+          detail: `${slideLabel}: <pre class="astro-code"> has no <code> child`,
         });
       }
     }

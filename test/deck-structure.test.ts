@@ -38,7 +38,7 @@ describe("deck structure", () => {
     const html = `<div class="reveal"><div class="slides"><section>
       <div class="slide-bg" style="background-image: url('/x.jpg')"></div>
       <div class="split-layout"><div class="split-content"></div><div class="split-image"></div></div>
-      <pre class="shiki"><code>ok</code></pre><div class="qr-code"><svg></svg></div>
+      <pre class="astro-code"><code>ok</code></pre><div class="qr-code"><svg></svg></div>
     </section></div></div>`;
     expect(checkDeckHtml(html, "/decks/example/")).toEqual([]);
   });
@@ -46,7 +46,7 @@ describe("deck structure", () => {
   test("reports malformed generated structures", () => {
     const html = `<div class="reveal"><div class="slides"><section>
       <div class="slide-bg"></div><div class="split-layout"></div>
-      <pre class="shiki"></pre><div class="qr-code"></div>
+      <pre class="astro-code"></pre><div class="qr-code"></div>
     </section></div></div>`;
     expect(checkDeckHtml(html, "/lectures/example/").map((item) => item.rule)).toEqual([
       "bg-missing-image",
