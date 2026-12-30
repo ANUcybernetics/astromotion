@@ -13,7 +13,7 @@ idiosyncratic, and I don't expect anyone apart from
 The name is a portmanteau of Astro + [Animotion](https://animotion.pages.dev).
 Animotion (a Svelte wrapper around Reveal.js) was the original runtime, but it
 was removed in favour of using Reveal.js directly, because the Svelte runtime
-and SvelteKit shims weren't worth the cost when 98% of decks are pure markdown.
+and SvelteKit shims weren't worth the cost when most decks are pure markdown.
 The name stuck because renaming a package used across several projects isn't
 worth the churn.
 
@@ -162,8 +162,8 @@ its own URL, and takes it out of the indexes instead: the page emits
 for whoever holds it while search engines, the site's own search and its text
 index all pass it by. If a consumer lists a deck somewhere (a grid, a content
 collection), that listing needs to check the flag too, because astromotion only
-controls the page. The parsed frontmatter type, `DeckFrontmatter` from
-`astromotion/src/meta.ts`, carries both flags.
+controls the page. The parsed frontmatter type, `DeckFrontmatter`, exported by
+`astromotion`, carries both flags.
 
 The spelling is shared with the wider family (`astro-theme-university` and
 `astro-course-university` read `unlisted: true` on every content collection), so
@@ -468,9 +468,9 @@ Reveal's help overlay lists every key binding, astromotion's included, and **?**
 brings it up. Since that only helps someone who already suspects there's help, a
 small card appears by itself the first time a deck is loaded in a browser tab,
 saying the page is a reveal.js deck, that **←** and **→** move through it, and
-that **?** lists the rest. Any key, any click, or twelve seconds dismisses it;
-because it isn't a real modal, the arrow key that dismisses it also advances the
-slide.
+that **?** lists the rest. Any key or click dismisses it, and it goes away by
+itself after a short while; because it isn't a real modal, the arrow key that
+dismisses it also advances the slide.
 
 That "first time" is per tab, not per browser. The flag lives in
 `sessionStorage` keyed by the deck's path, so a reload doesn't re-show the card,
@@ -538,7 +538,7 @@ faithfully. Expect a share prompt on the first save (once per opened layer
 rather than once per save) and choose this tab. Cancel it, or use a browser
 without the API, and the ink alone is saved on a transparent background.
 
-Consuming themes can restyle the board via four CSS custom properties:
+Consuming themes can restyle the board via these CSS custom properties:
 
 - `--astromotion-wb-mode` --- `light` (the default) or `dark`. It chooses
   between a pale surface with near-black as the opening pen colour and a
@@ -557,9 +557,8 @@ Consuming themes can restyle the board via four CSS custom properties:
   below).
 - `--astromotion-wb-inks` --- a comma-separated colour list defining the pen
   palette, any length from one to six inks (the digit keys, minus the three the
-  brushes use), replacing the mode's built-in four-colour palette entirely. Any
-  CSS colour syntax works, including `var()` references and legacy comma-form
-  `rgb()`.
+  brushes use), replacing the mode's built-in palette entirely. Any CSS colour
+  syntax works, including `var()` references and legacy comma-form `rgb()`.
 
 All but the last describe the board. The annotation surface is transparent by
 definition, so it ignores the surface colour and image, takes the same ink
@@ -767,8 +766,8 @@ Environment variables:
   `--no-sandbox` (needed in containers and some Linux setups)
 
 The script waits for the deck's network to go idle and its fonts to load, then
-pauses 5 seconds for backgrounds and late layout before printing. The canvas is
-fixed at 1280x720 whatever the browser window, and Chrome embeds slide
+pauses a few seconds for backgrounds and late layout before printing. The canvas
+is fixed at 1280x720 whatever the browser window, and Chrome embeds slide
 background images at their source resolution, so there is no resolution to
 choose.
 
@@ -788,13 +787,12 @@ the same one:
 "conda:ghostscript" = "10.08.0"
 ```
 
-Anything from 10.07 works (Homebrew's is current); older versions (Ubuntu 24.04
-ships 10.02) drop translucent overlays, so the export stops with an error when
-it finds one of those versions. If compression makes a file more than 4 KB
-larger, Ghostscript has rasterised the pages rather than compressing them, and
-the export stops with the raw capture kept beside the output for inspection. A
-deck of a few KB can grow by less than that, and the export then uses the raw
-capture.
+Anything from 10.07 works; older versions (Ubuntu 24.04 ships 10.02) drop
+translucent overlays, so the export stops with an error when it finds one of
+those versions. If compression makes a file more than a few KB larger,
+Ghostscript has rasterised the pages rather than compressing them, and the
+export stops with the raw capture kept beside the output for inspection. A tiny
+deck can grow by less than that, and the export then uses the raw capture.
 
 ### Translucent overlays
 
@@ -810,7 +808,7 @@ viewer), pdf.js and iOS Safari mishandle. These gradients are fine on screen, so
 swap them out in the export: `?astromotion-export` sets
 `data-astromotion-export` on `<html>` (see below), and the print views also
 match `@media print`. astro-theme-university's scrim does this, with a CSS
-gradient on screen and a 1x256 alpha ramp under either selector. Avoid
+gradient on screen and an alpha ramp image under either selector. Avoid
 `mix-blend-mode` for overlays too, because macOS Quartz (Preview, Safari, Quick
 Look) misdraws it.
 
@@ -891,14 +889,14 @@ the right URLs whether the integration was registered by you or by a theme, and
 you only declare the prefix in one place. `{ root, routePrefix }` override both
 for use outside a build, and `{ text }` forwards options to `deckToMarkdown`.
 
-The defaults differ from the CLI's in three ways, because this output is going
-to be published. Authoring comments are dropped. They're stripped from the built
-HTML, so an index that included them would publish something the site itself
-doesn't. Placeholders are `"content"`: an image keeps its alt text and a QR code
-its URL, but backgrounds and widgets leave no marker, and a slide that held
-nothing else leaves no separator. The title is left off the body, since it is a
-field on the entry. Pass `text: { comments: true }`,
-`text: { placeholders: true }` or `text: { title: true }` to get them back.
+The defaults differ from the CLI's, because this output is going to be
+published. Authoring comments are dropped. They're stripped from the built HTML,
+so an index that included them would publish something the site itself doesn't.
+Placeholders are `"content"`: an image keeps its alt text and a QR code its URL,
+but backgrounds and widgets leave no marker, and a slide that held nothing else
+leaves no separator. The title is left off the body, since it is a field on the
+entry. Pass `text: { comments: true }`, `text: { placeholders: true }` or
+`text: { title: true }` to get them back.
 
 Decks marked `published: false` are skipped, since no route is built for them
 and the entry would point at a 404; `unlisted: true` decks are skipped too,
@@ -916,22 +914,15 @@ npx astromotion-check                          # every deck under src/decks
 npx astromotion-check week-3 --prefix=/lectures
 ```
 
-```
-✗ 2 slide issue(s):
-
-  week-3 slide 6 "Backpressure, channel by channel" — overflow: content runs 43px below the content area (the slide's gutter there is 64px)
-  week-3 slide 9 "Wiring it up" — clipped: pre.astro-code hides 72px of its content below the visible box
-```
-
-There are three rules, one for each way a deck overflows:
+Each report names the deck, the slide, the rule it broke and how much content
+doesn't fit. Each rule is one way a deck overflows:
 
 - **`overflow`** --- a text element's box extends past the slide's content area,
   into the gutter the theme pads the slide with. This one is easy to see,
   because the last line runs into the margin, under the footer, or off the
   bottom edge. The check measures against the gutter rather than the canvas edge
   because a slide whose last line sits in the padding is already too full. On a
-  split slide, that is also where a scrollbar would appear, 64px before the edge
-  of the canvas.
+  split slide, that is also where a scrollbar would appear.
 - **`clipped`** --- an element whose overflow is not `visible` is hiding part of
   its own content. This one is easy to miss. A code block inside a split panel
   is a flex item, and a flex item with a non-visible overflow has an automatic
