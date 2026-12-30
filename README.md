@@ -71,8 +71,7 @@ a dangling icon or social-card URL is worse than none.
 
 `ogImageAlt` is the alt text for `ogImage`. Decks that use `ogImage` emit it as
 `og:image:alt` and `twitter:image:alt`. It is ignored when `ogImage` is unset,
-and it never goes with a deck's own `image` (see
-[Deck frontmatter](#deck-frontmatter)).
+and it never goes with a deck's own `image` (see [Frontmatter](#frontmatter)).
 
 Anything else your site puts in every `<head>`, such as an analytics snippet,
 goes in a component named by the `head` option:
@@ -140,11 +139,10 @@ unlisted: true
 ---
 ```
 
-All fields are optional. `title` falls back to the filename slug. `description`
-defaults to "Slide deck". `image` overrides the integration's `ogImage` option
-for this deck. These are used for the page `<title>` and Open Graph / Twitter
-Card meta tags; when neither `image` nor `ogImage` is set, the social-image tags
-are omitted.
+All fields are optional. `title` defaults to "Deck", and `description` to "Slide
+deck". `image` overrides the integration's `ogImage` option for this deck. These
+are used for the page `<title>` and Open Graph / Twitter Card meta tags; when
+neither `image` nor `ogImage` is set, the social-image tags are omitted.
 
 `imageAlt` is the alt text for `image`, emitted as `og:image:alt` and
 `twitter:image:alt`. Alt text goes with the image it describes: a deck with its
@@ -316,11 +314,13 @@ Inline slides from another `.mdx` file:
 {/* @include ./shared-intro.mdx */}
 ```
 
-Paths are relative to the current deck file. Included content participates in
-slide splitting --- thematic breaks inside the included file create new slides.
-Only `.mdx` files are supported; rename any `.md` partials to `.mdx` first. This
-is handy for sharing common slides (acknowledgements, logos, boilerplate) across
-multiple decks.
+Paths are relative to the file that has the directive, so a partial can include
+others that sit beside it. A path that doesn't start with `./`, `../` or `/`
+names a file in a package, such as `astro-theme-anu/partials/anu-logo.mdx`.
+Included content participates in slide splitting --- thematic breaks inside the
+included file create new slides. Only `.mdx` files are supported; rename any
+`.md` partials to `.mdx` first. This is handy for sharing common slides
+(acknowledgements, logos, boilerplate) across multiple decks.
 
 ### Components
 
@@ -656,6 +656,7 @@ for (const entry of fs.readdirSync(decksDir, { withFileTypes: true })) {
         "utf-8",
       );
       const { data } = parseDeckFrontmatter(raw, entry.name);
+      if (data.published === false || data.unlisted === true) continue;
       const slug =
         match[1] === "slides" ? entry.name : `${entry.name}/${match[1]}`;
       decks.push({
@@ -669,6 +670,7 @@ for (const entry of fs.readdirSync(decksDir, { withFileTypes: true })) {
     if (!match) continue;
     const raw = fs.readFileSync(path.join(decksDir, entry.name), "utf-8");
     const { data } = parseDeckFrontmatter(raw, match[1]);
+    if (data.published === false || data.unlisted === true) continue;
     decks.push({
       slug: match[1],
       title: data.title ?? match[1],
@@ -787,9 +789,10 @@ the same one:
 
 Anything from 10.07 works (Homebrew's is current); older versions (Ubuntu 24.04
 ships 10.02) drop translucent overlays, so the export refuses them. If
-compression ever makes a file larger, Ghostscript has rasterised the pages
-rather than compressing them, and the export stops with the raw capture kept
-beside the output for inspection.
+compression makes a file more than 4 KB larger, Ghostscript has rasterised the
+pages rather than compressing them, and the export stops with the raw capture
+kept beside the output for inspection. A deck of a few KB can grow by less than
+that, and the export then uses the raw capture.
 
 ### Translucent overlays
 
